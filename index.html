@@ -1,0 +1,2170 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RevOps SQL Studio — Zero to Job-Ready SQL Lab</title>
+  <meta name="description" content="A 100% static, browser-based interactive SQL learning lab for Revenue Operations, Sales Operations, and Analytics. Powered by SQLite WebAssembly (sql.js) with 8 synthetic tables and 35 auto-graded challenges." />
+  <meta property="og:title" content="RevOps SQL Studio — Zero to Job-Ready SQL Lab" />
+  <meta property="og:description" content="Master SQL from absolute basics to interview-ready window functions & CTEs directly in your browser using an 8-table RevOps practice database." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231e293b'/%3E%3Ctext x='50%25' y='56%25' text-anchor='middle' fill='%2338bdf8' font-family='monospace' font-weight='bold' font-size='22'%3ESQL%3C/text%3E%3C/svg%3E" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.12.0/sql-wasm.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-soft: #64748b;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: #eef2ff;
+      --navy: #0f172a;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --success-border: #a7f3d0;
+      --warn: #d97706;
+      --warn-soft: #fffbeb;
+      --warn-border: #fde68a;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --danger-border: #fecaca;
+      --info: #0284c7;
+      --info-soft: #f0f9ff;
+      --info-border: #bae6fd;
+      --code-bg: #0f172a;
+      --code-gutter: #020617;
+      --code-text: #86efac;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-lg: 0 20px 25px -5px rgba(15, 23, 42, 0.15), 0 8px 10px -6px rgba(15, 23, 42, 0.1);
+      --radius: 10px;
+      --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: 'SF Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    html.dark {
+      --bg: #020617;
+      --surface: #0f172a;
+      --surface-alt: #1e293b;
+      --border: #1e293b;
+      --border-strong: #334155;
+      --text: #f1f5f9;
+      --text-muted: #cbd5e1;
+      --text-soft: #94a3b8;
+      --primary: #6366f1;
+      --primary-hover: #818cf8;
+      --primary-soft: rgba(99, 102, 241, 0.16);
+      --navy: #020617;
+      --success: #10b981;
+      --success-soft: rgba(16, 185, 129, 0.14);
+      --success-border: rgba(16, 185, 129, 0.35);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.14);
+      --warn-border: rgba(245, 158, 11, 0.35);
+      --danger: #f87171;
+      --danger-soft: rgba(239, 68, 68, 0.14);
+      --danger-border: rgba(239, 68, 68, 0.35);
+      --info: #38bdf8;
+      --info-soft: rgba(56, 189, 248, 0.14);
+      --info-border: rgba(56, 189, 248, 0.35);
+      --code-bg: #020617;
+      --code-gutter: #000000;
+      --code-text: #86efac;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+    code, pre, textarea.sql-input { font-family: var(--font-mono); }
+    button { font-family: inherit; cursor: pointer; }
+    a { color: var(--primary); }
+
+    /* App Shell */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Header */
+    .topbar {
+      background: var(--navy);
+      color: #f8fafc;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+      z-index: 30;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand-title { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; white-space: nowrap; }
+    .brand-sub { font-size: 11px; color: #94a3b8; white-space: nowrap; }
+    .progress-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .progress-track {
+      width: 90px;
+      height: 7px;
+      background: rgba(255,255,255,0.16);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: #10b981;
+      border-radius: 999px;
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+    .rank-badge {
+      background: rgba(99, 102, 241, 0.35);
+      color: #e0e7ff;
+      border: 1px solid rgba(165, 180, 252, 0.35);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .btn-ghost-dark {
+      background: rgba(255,255,255,0.08);
+      color: #e2e8f0;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.15s;
+      white-space: nowrap;
+    }
+    .btn-ghost-dark:hover { background: rgba(255,255,255,0.16); color: #fff; }
+    .icon-btn-dark {
+      background: rgba(255,255,255,0.08);
+      color: #e2e8f0;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 8px;
+      width: 32px;
+      height: 32px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s;
+    }
+    .icon-btn-dark:hover { background: rgba(255,255,255,0.18); }
+
+    /* Nav Tabs */
+    .subnav {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow-x: auto;
+      flex-shrink: 0;
+    }
+    .nav-tab {
+      background: transparent;
+      border: none;
+      border-bottom: 2.5px solid transparent;
+      color: var(--text-soft);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 10px 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .nav-tab:hover { color: var(--text); }
+    .nav-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+    /* Main Content Container */
+    .main-view {
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      display: none;
+    }
+    .main-view.active { display: flex; }
+
+    /* LEARN VIEW: 3-Panel Layout */
+    .learn-sidebar {
+      width: 280px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .sidebar-head {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .filter-pills {
+      display: flex;
+      gap: 4px;
+      background: var(--surface-alt);
+      padding: 3px;
+      border-radius: 8px;
+    }
+    .filter-pill {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text-soft);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 6px;
+      border-radius: 6px;
+    }
+    .filter-pill.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow);
+    }
+    .module-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .mod-card {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--surface);
+      overflow: hidden;
+    }
+    .mod-card.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .mod-btn {
+      width: 100%;
+      background: transparent;
+      border: none;
+      padding: 9px 10px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+      color: var(--text);
+    }
+    .mod-title { font-size: 12px; font-weight: 700; line-height: 1.3; }
+    .mod-meta { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+    .mod-count {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .mod-count.done { background: var(--success-soft); color: var(--success); }
+    .ch-list { padding: 0 6px 6px; display: flex; flex-direction: column; gap: 3px; }
+    .ch-btn {
+      width: 100%;
+      border: none;
+      background: transparent;
+      padding: 6px 8px;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.5px;
+      text-align: left;
+      color: var(--text-muted);
+      transition: background 0.12s;
+    }
+    .ch-btn:hover { background: var(--surface-alt); color: var(--text); }
+    .ch-btn.active { background: var(--primary); color: #fff; font-weight: 600; }
+    .ch-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background: var(--surface-alt);
+      color: var(--text-soft);
+    }
+    .ch-dot.solved { background: var(--success-soft); color: var(--success); }
+    .ch-btn.active .ch-dot { background: rgba(255,255,255,0.25); color: #fff; }
+    .ch-btn.active .ch-dot.solved { background: #fff; color: var(--success); }
+
+    /* Learn Workspace */
+    .learn-workspace {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 14px;
+      gap: 12px;
+      background: var(--bg);
+    }
+
+    /* Cards & Pills */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .card-body { padding: 14px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .pill-zero { background: #dbeafe; color: #1d4ed8; }
+    .pill-beginner { background: var(--success-soft); color: var(--success); }
+    .pill-intermediate { background: var(--info-soft); color: var(--info); }
+    .pill-advanced { background: var(--warn-soft); color: var(--warn); }
+    .pill-interview { background: #f3e8ff; color: #7e22ce; }
+    html.dark .pill-zero { background: rgba(59,130,246,0.2); color: #93c5fd; }
+    html.dark .pill-interview { background: rgba(168,85,247,0.2); color: #d8b4fe; }
+
+    /* Concept Accordion */
+    .concept-toggle {
+      width: 100%;
+      background: var(--surface-alt);
+      border: none;
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      border-radius: var(--radius);
+    }
+    .concept-body {
+      padding: 12px 14px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--text-muted);
+    }
+
+    /* Callouts */
+    .callout {
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      line-height: 1.5;
+      border: 1px solid var(--border);
+    }
+    .callout-success { background: var(--success-soft); border-color: var(--success-border); color: var(--text); }
+    .callout-warn { background: var(--warn-soft); border-color: var(--warn-border); color: var(--text); }
+    .callout-info { background: var(--info-soft); border-color: var(--info-border); color: var(--text); }
+    .callout-danger { background: var(--danger-soft); border-color: var(--danger-border); color: var(--text); }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .chip:hover { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      transition: background 0.15s, opacity 0.15s;
+      white-space: nowrap;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover { filter: brightness(0.92); }
+    .btn-secondary { background: var(--surface-alt); color: var(--text); border-color: var(--border-strong); }
+    .btn-secondary:hover { border-color: var(--primary); color: var(--primary); }
+    .btn-warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-border); }
+    .btn-warn:hover { filter: brightness(0.96); }
+    .btn-sm { padding: 5px 9px; font-size: 11.5px; }
+
+    /* SQL Editor */
+    .editor-card { overflow: hidden; }
+    .editor-toolbar {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-alt);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .editor-shell {
+      display: flex;
+      background: var(--code-bg);
+      color: var(--code-text);
+      min-height: 150px;
+      max-height: 300px;
+      overflow: auto;
+    }
+    .gutter {
+      background: var(--code-gutter);
+      color: #64748b;
+      padding: 12px 10px 12px 8px;
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.6;
+      user-select: none;
+      min-width: 40px;
+    }
+    textarea.sql-input {
+      flex: 1;
+      background: transparent;
+      color: var(--code-text);
+      border: none;
+      outline: none;
+      resize: vertical;
+      padding: 12px;
+      font-size: 13px;
+      line-height: 1.6;
+      min-height: 150px;
+      width: 100%;
+      tab-size: 2;
+    }
+    .editor-footer {
+      padding: 5px 12px;
+      background: var(--code-gutter);
+      color: #94a3b8;
+      font-size: 11px;
+      display: flex;
+      justify-content: space-between;
+      border-top: 1px solid rgba(255,255,255,0.08);
+    }
+
+    /* Results Panel */
+    .result-tabs {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-alt);
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .r-tab-group { display: flex; gap: 4px; }
+    .r-tab {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--text-soft);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 10px;
+    }
+    .r-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+    .result-body {
+      padding: 12px;
+      overflow: auto;
+      max-height: 360px;
+    }
+
+    /* Data Table */
+    .data-table-wrap {
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      max-height: 300px;
+    }
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      text-align: left;
+    }
+    table.data-table th {
+      position: sticky;
+      top: 0;
+      background: var(--surface-alt);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border-strong);
+      white-space: nowrap;
+      z-index: 2;
+    }
+    table.data-table td {
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    table.data-table tr:last-child td { border-bottom: none; }
+    table.data-table tr:hover td { background: var(--primary-soft); }
+    .null-val { color: var(--text-soft); font-style: italic; opacity: 0.75; }
+
+    /* Full Page Views (Primer, Schema, Playground, Cheat Sheet) */
+    .page-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px;
+      width: 100%;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+
+    /* Schema Browser */
+    .schema-layout {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+      width: 100%;
+    }
+    .schema-list {
+      width: 260px;
+      flex-shrink: 0;
+      border-right: 1px solid var(--border);
+      background: var(--surface);
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .schema-item {
+      width: 100%;
+      text-align: left;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 8px;
+      padding: 9px 10px;
+      color: var(--text);
+    }
+    .schema-item.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    /* Loading & Modals */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .overlay.hidden { display: none; }
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow-lg);
+      max-width: 680px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 20px;
+    }
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 4px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+      margin: 0 auto 14px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: var(--navy);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      z-index: 120;
+      display: none;
+    }
+    .toast.show { display: block; }
+
+    /* Mobile Drawer */
+    .mobile-sidebar-btn { display: none; }
+    @media (max-width: 960px) {
+      .progress-pill { display: none; }
+      .grid-3, .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 780px) {
+      .mobile-sidebar-btn { display: inline-flex; }
+      .learn-sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        z-index: 60;
+        transform: translateX(-100%);
+        transition: transform 0.2s ease;
+        box-shadow: var(--shadow-lg);
+      }
+      .learn-sidebar.open { transform: translateX(0); }
+      .schema-layout { flex-direction: column; }
+      .schema-list { width: 100%; max-height: 180px; border-right: none; border-bottom: 1px solid var(--border); }
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+      .hide-sm { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LOADING / ERROR OVERLAY -->
+  <div id="loadingOverlay" class="overlay">
+    <div id="loadingCard" class="modal-box" style="max-width:420px; text-align:center;">
+      <div class="spinner"></div>
+      <h2 style="margin:0 0 6px; font-size:18px;">Starting RevOps SQL Studio</h2>
+      <p style="margin:0; font-size:13px; color:var(--text-soft);">Loading SQLite WebAssembly engine (<code>sql.js v1.12.0</code>) and seeding 8 synthetic RevOps tables…</p>
+    </div>
+    <div id="errorCard" class="modal-box" style="max-width:460px; display:none; text-align:center;">
+      <div style="font-size:32px; margin-bottom:8px;">⚠️</div>
+      <h2 style="margin:0 0 8px; font-size:18px; color:var(--danger);">SQLite Engine Failed to Load</h2>
+      <p id="errorMsg" style="margin:0 0 16px; font-size:13px; color:var(--text-muted); line-height:1.5;">
+        Could not load <code>sql-wasm.js</code> from <code>cdnjs.cloudflare.com</code>. Please check your internet connection or disable strict content blockers, then retry.
+      </p>
+      <button class="btn btn-primary" onclick="initApp()">Retry Initialization</button>
+    </div>
+  </div>
+
+  <!-- MAIN APPLICATION -->
+  <div class="app-shell">
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="brand">
+        <button class="icon-btn-dark mobile-sidebar-btn" onclick="toggleMobileSidebar()" title="Toggle Curriculum">☰</button>
+        <svg width="32" height="32" viewBox="0 0 64 64" style="flex-shrink:0;">
+          <rect width="64" height="64" rx="14" fill="#312e81"/>
+          <text x="50%" y="57%" text-anchor="middle" fill="#a5b4fc" font-family="monospace" font-weight="800" font-size="22">SQL</text>
+        </svg>
+        <div>
+          <div class="brand-title">RevOps SQL Studio</div>
+          <div class="brand-sub hide-sm">Zero to Job-Ready SQL Lab · 100% Browser-Based</div>
+        </div>
+      </div>
+
+      <div class="progress-pill">
+        <span id="progressText"><strong>0 / 35</strong> Solved</span>
+        <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+        <span id="rankBadge" class="rank-badge">Starter</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="btn-ghost-dark hide-sm" onclick="exportSqlFile()" title="Download complete CREATE TABLE + INSERT .sql script">⬇ Export .sql</button>
+        <button class="btn-ghost-dark hide-sm" onclick="exportReadmeFile()" title="Download portfolio-ready README.md">📄 Export README</button>
+        <button class="btn-ghost-dark" onclick="openModal('githubModal')" title="Deploy to GitHub Pages">🚀 <span class="hide-sm">Host on GitHub</span></button>
+        <button class="icon-btn-dark" onclick="toggleTheme()" id="themeBtn" title="Toggle Light/Dark Mode">🌙</button>
+      </div>
+    </header>
+
+    <!-- SUB NAVIGATION -->
+    <nav class="subnav" role="tablist">
+      <button class="nav-tab active" data-view="learn" onclick="switchView('learn')">🎓 Learn (11 Modules)</button>
+      <button class="nav-tab" data-view="primer" onclick="switchView('primer')">🧭 SQL Basics Primer</button>
+      <button class="nav-tab" data-view="schema" onclick="switchView('schema')">🗄️ Schema &amp; Data</button>
+      <button class="nav-tab" data-view="playground" onclick="switchView('playground')">🧪 Playground</button>
+      <button class="nav-tab" data-view="cheatsheet" onclick="switchView('cheatsheet')">⚡ Cheat Sheet</button>
+    </nav>
+
+    <!-- VIEW 1: LEARN -->
+    <section id="view-learn" class="main-view active">
+      <aside id="learnSidebar" class="learn-sidebar">
+        <div class="sidebar-head">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-soft);">Curriculum</span>
+            <span id="sidebarStats" style="font-size:11px; font-weight:700; color:var(--primary);">0 / 35</span>
+          </div>
+          <div class="filter-pills">
+            <button class="filter-pill active" data-filter="all" onclick="setSidebarFilter('all')">All</button>
+            <button class="filter-pill" data-filter="unsolved" onclick="setSidebarFilter('unsolved')">Unsolved</button>
+            <button class="filter-pill" data-filter="solved" onclick="setSidebarFilter('solved')">Solved</button>
+          </div>
+        </div>
+        <div id="moduleList" class="module-list"></div>
+        <div style="padding:8px 12px; border-top:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--text-soft);">
+          <span>Saved in browser</span>
+          <button class="btn btn-secondary btn-sm" onclick="openModal('resetModal')">Reset Progress</button>
+        </div>
+      </aside>
+
+      <div class="learn-workspace">
+        <!-- Module Concept Card (Collapsible) -->
+        <div class="card">
+          <button class="concept-toggle" onclick="toggleConcept()">
+            <span id="conceptHeader">📘 Module Concept</span>
+            <span id="conceptArrow">▼</span>
+          </button>
+          <div id="conceptBody" class="concept-body" style="display:none;"></div>
+        </div>
+
+        <!-- Challenge Prompt Card -->
+        <div class="card">
+          <div class="card-body" style="display:flex; flex-direction:column; gap:10px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span id="chBadge" class="pill pill-zero">Zero / Basic</span>
+                <span id="chIdLabel" style="font-size:12px; font-weight:700; color:var(--text-soft); font-family:var(--font-mono);">0.1</span>
+                <h2 id="chTitle" style="margin:0; font-size:16px; font-weight:800;">First Query Ever</h2>
+              </div>
+              <span id="chSolvedPill" class="pill pill-beginner" style="display:none;">✓ Solved</span>
+            </div>
+
+            <p id="chGoal" style="margin:0; font-size:13px; line-height:1.55; color:var(--text-muted);"></p>
+
+            <div class="grid-2" style="gap:8px;">
+              <div class="callout callout-success" style="font-size:11.5px;">
+                <strong>📊 Sheets / Excel Bridge:</strong> <span id="chBridge"></span>
+              </div>
+              <div class="callout callout-info" style="font-size:11.5px;">
+                <strong>⇄ Dialect Tip:</strong> <span id="chDialect"></span>
+              </div>
+            </div>
+
+            <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
+              <span style="font-size:11px; font-weight:700; color:var(--text-soft);">Click to insert column/table:</span>
+              <div id="chChips" style="display:flex; flex-wrap:wrap; gap:5px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SQL Editor Card -->
+        <div class="card editor-card">
+          <div class="editor-toolbar">
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-primary" onclick="runChallengeQuery()">▶ Run Query</button>
+              <button class="btn btn-success" onclick="checkChallengeAnswer()">✓ Check Answer</button>
+              <button class="btn btn-secondary" onclick="resetStarter()">↺ Reset Starter</button>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <button id="hintBtn" class="btn btn-warn" onclick="showHint()">💡 Hint (0/3)</button>
+              <button class="btn btn-secondary" onclick="loadSolution()">👁 Show Solution</button>
+            </div>
+          </div>
+          <div class="editor-shell">
+            <div id="editorGutter" class="gutter">1</div>
+            <textarea id="sqlEditor" class="sql-input" spellcheck="false" autocorrect="off" autocapitalize="off" placeholder="-- Write your SQL query here (Ctrl/Cmd + Enter to run)"></textarea>
+          </div>
+          <div class="editor-footer">
+            <span>SQLite (sql.js v1.12.0) · <code>Ctrl/Cmd + Enter</code> to run · <code>Tab</code> inserts 2 spaces</span>
+            <span id="editorCursor">Ln 1, Col 1</span>
+          </div>
+        </div>
+
+        <!-- Hints / Feedback Banner -->
+        <div id="hintBox" style="display:none;"></div>
+
+        <!-- Results Panel -->
+        <div class="card" style="overflow:hidden;">
+          <div class="result-tabs">
+            <div class="r-tab-group">
+              <button class="r-tab active" data-rtab="table" onclick="switchResultTab('table')">Result Table</button>
+              <button class="r-tab" data-rtab="diff" onclick="switchResultTab('diff')">Check / Diff</button>
+              <button class="r-tab" data-rtab="error" onclick="switchResultTab('error')">Friendly Error Help</button>
+            </div>
+            <span id="resultMeta" style="font-size:11px; color:var(--text-soft); font-family:var(--font-mono);">Run a query to inspect results</span>
+          </div>
+          <div id="resultBody" class="result-body">
+            <div style="text-align:center; padding:24px; color:var(--text-soft); font-size:12.5px;">
+              Click <strong>Run Query</strong> or press <code>Ctrl/Cmd + Enter</code> to execute your SQL against the live 8-table database.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: SQL BASICS PRIMER -->
+    <section id="view-primer" class="main-view">
+      <div class="page-scroll">
+        <div class="container">
+          <div class="card"><div class="card-body">
+            <h1 style="margin:0 0 6px; font-size:22px; font-weight:800;">SQL Basics Primer — Start From Zero</h1>
+            <p style="margin:0; font-size:13.5px; color:var(--text-muted); line-height:1.6;">
+              Already know Google Sheets or Excel? You already understand 70% of SQL. A relational database is simply a collection of clean, structured sheets (<strong>tables</strong>) linked together by ID columns (<strong>keys</strong>) so you never have to copy-paste fragile <code>XLOOKUP</code> formulas again.
+            </p>
+          </div></div>
+
+          <!-- Analogy Cards -->
+          <div class="grid-4">
+            <div class="card"><div class="card-body">
+              <div style="font-size:20px;">🗂️</div>
+              <h3 style="margin:6px 0 4px; font-size:14px;">Database = Workbook</h3>
+              <p style="margin:0; font-size:12px; color:var(--text-soft);">One database holds all 8 related tables together (like one Google Sheet file).</p>
+            </div></div>
+            <div class="card"><div class="card-body">
+              <div style="font-size:20px;">📋</div>
+              <h3 style="margin:6px 0 4px; font-size:14px;">Table = Sheet Tab</h3>
+              <p style="margin:0; font-size:12px; color:var(--text-soft);">Each tab stores one entity: <code>leads</code>, <code>field_reps</code>, <code>clinics</code>, etc.</p>
+            </div></div>
+            <div class="card"><div class="card-body">
+              <div style="font-size:20px;">↔️</div>
+              <h3 style="margin:6px 0 4px; font-size:14px;">Row = Record</h3>
+              <p style="margin:0; font-size:12px; color:var(--text-soft);">One single lead, one clinic visit, or one sales rep.</p>
+            </div></div>
+            <div class="card"><div class="card-body">
+              <div style="font-size:20px;">↕️</div>
+              <h3 style="margin:6px 0 4px; font-size:14px;">Column = Field</h3>
+              <p style="margin:0; font-size:12px; color:var(--text-soft);">One attribute with a strict type: <code>city</code> (TEXT), <code>deal_value_inr</code> (INT).</p>
+            </div></div>
+          </div>
+
+          <!-- Data Types & Keys -->
+          <div class="grid-2">
+            <div class="card"><div class="card-body">
+              <h3 style="margin:0 0 8px; font-size:14px;">Common SQL Data Types</h3>
+              <div class="data-table-wrap">
+                <table class="data-table">
+                  <thead><tr><th>Type</th><th>Stores</th><th>RevOps Example</th></tr></thead>
+                  <tbody>
+                    <tr><td>TEXT</td><td>Strings, labels, dates (ISO)</td><td>'Bengaluru', '2026-08-14'</td></tr>
+                    <tr><td>INTEGER</td><td>Whole numbers &amp; 0/1 flags</td><td>250, 45000, is_good_lead=1</td></tr>
+                    <tr><td>REAL</td><td>Decimals / floats</td><td>4.5, 92.4</td></tr>
+                    <tr><td>NULL</td><td>Missing / unknown value</td><td>Unassigned rep_id</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div></div>
+            <div class="card"><div class="card-body">
+              <h3 style="margin:0 0 8px; font-size:14px;">Primary Key (PK) vs Foreign Key (FK)</h3>
+              <p style="margin:0 0 8px; font-size:12.5px; color:var(--text-muted); line-height:1.55;">
+                <strong>Primary Key (PK):</strong> A unique ID that identifies exactly one row in a table (like <code>rep_id</code> in <code>field_reps</code> — never duplicated, never NULL).
+              </p>
+              <p style="margin:0 0 8px; font-size:12.5px; color:var(--text-muted); line-height:1.55;">
+                <strong>Foreign Key (FK):</strong> A column pointing to another table's PK (like <code>leads.rep_id</code> → <code>field_reps.rep_id</code>). This is the exact column pair you put inside <code>JOIN ... ON</code>.
+              </p>
+              <div class="callout callout-info" style="font-size:11.5px;">
+                <strong>Anatomy of a Query:</strong> <code>SELECT</code> (columns) → <code>FROM</code> (table) → <code>JOIN</code> (connect) → <code>WHERE</code> (filter rows) → <code>GROUP BY</code> (pivot) → <code>ORDER BY</code> (sort) → <code>LIMIT</code> (cap rows).
+              </div>
+            </div></div>
+          </div>
+
+          <!-- Inline SVG ER Diagram -->
+          <div class="card"><div class="card-body">
+            <h3 style="margin:0 0 8px; font-size:14px;">8-Table Entity-Relationship (ER) Diagram</h3>
+            <p style="margin:0 0 10px; font-size:12px; color:var(--text-soft);">Solid lines show PK → FK join relationships across our synthetic RevOps database.</p>
+            <div style="overflow-x:auto; background:var(--surface-alt); border:1px solid var(--border); border-radius:10px; padding:12px;">
+              <svg viewBox="0 0 920 330" width="100%" style="min-width:720px; display:block;" font-family="system-ui, sans-serif">
+                <!-- Connectors -->
+                <line x1="175" y1="80" x2="290" y2="80" stroke="#6366f1" stroke-width="2"/>
+                <line x1="175" y1="100" x2="290" y2="210" stroke="#6366f1" stroke-width="2"/>
+                <line x1="100" y1="145" x2="100" y2="195" stroke="#6366f1" stroke-width="2"/>
+                <line x1="450" y1="80" x2="540" y2="80" stroke="#10b981" stroke-width="2"/>
+                <line x1="450" y1="210" x2="540" y2="115" stroke="#10b981" stroke-width="2"/>
+                <line x1="175" y1="120" x2="540" y2="95" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5,4"/>
+
+                <!-- field_reps -->
+                <g transform="translate(20,30)">
+                  <rect width="155" height="115" rx="8" fill="#1e293b" stroke="#6366f1" stroke-width="2"/>
+                  <rect width="155" height="26" rx="8" fill="#4f46e5"/>
+                  <text x="10" y="17" fill="#fff" font-size="11.5" font-weight="700">field_reps</text>
+                  <text x="10" y="44" fill="#fde68a" font-size="10.5" font-family="monospace">PK rep_id</text>
+                  <text x="10" y="60" fill="#cbd5e1" font-size="10.5" font-family="monospace">rep_name, team, city</text>
+                  <text x="10" y="76" fill="#cbd5e1" font-size="10.5" font-family="monospace">manager_name</text>
+                  <text x="10" y="92" fill="#cbd5e1" font-size="10.5" font-family="monospace">monthly_target_inr</text>
+                  <text x="10" y="106" fill="#94a3b8" font-size="10" font-family="monospace">is_active</text>
+                </g>
+
+                <!-- daily_rep_activity -->
+                <g transform="translate(20,195)">
+                  <rect width="155" height="105" rx="8" fill="#1e293b" stroke="#6366f1" stroke-width="1.5"/>
+                  <rect width="155" height="26" rx="8" fill="#334155"/>
+                  <text x="10" y="17" fill="#fff" font-size="11" font-weight="700">daily_rep_activity</text>
+                  <text x="10" y="44" fill="#fde68a" font-size="10.5" font-family="monospace">PK activity_id</text>
+                  <text x="10" y="60" fill="#93c5fd" font-size="10.5" font-family="monospace">FK rep_id</text>
+                  <text x="10" y="76" fill="#cbd5e1" font-size="10.5" font-family="monospace">calls_made, deals</text>
+                  <text x="10" y="92" fill="#94a3b8" font-size="10" font-family="monospace">attendance_status</text>
+                </g>
+
+                <!-- clinics -->
+                <g transform="translate(290,30)">
+                  <rect width="160" height="110" rx="8" fill="#1e293b" stroke="#10b981" stroke-width="1.5"/>
+                  <rect width="160" height="26" rx="8" fill="#059669"/>
+                  <text x="10" y="17" fill="#fff" font-size="11.5" font-weight="700">clinics</text>
+                  <text x="10" y="44" fill="#fde68a" font-size="10.5" font-family="monospace">PK clinic_id</text>
+                  <text x="10" y="60" fill="#93c5fd" font-size="10.5" font-family="monospace">FK assigned_cam_id</text>
+                  <text x="10" y="76" fill="#cbd5e1" font-size="10.5" font-family="monospace">clinic_name, city</text>
+                  <text x="10" y="92" fill="#cbd5e1" font-size="10.5" font-family="monospace">is_even_pay, discount</text>
+                </g>
+
+                <!-- clinic_visits -->
+                <g transform="translate(290,185)">
+                  <rect width="160" height="115" rx="8" fill="#1e293b" stroke="#10b981" stroke-width="1.5"/>
+                  <rect width="160" height="26" rx="8" fill="#334155"/>
+                  <text x="10" y="17" fill="#fff" font-size="11.5" font-weight="700">clinic_visits</text>
+                  <text x="10" y="44" fill="#fde68a" font-size="10.5" font-family="monospace">PK visit_id</text>
+                  <text x="10" y="60" fill="#93c5fd" font-size="10.5" font-family="monospace">FK rep_id, clinic_id</text>
+                  <text x="10" y="76" fill="#cbd5e1" font-size="10.5" font-family="monospace">visit_date, gps_verified</text>
+                  <text x="10" y="92" fill="#cbd5e1" font-size="10.5" font-family="monospace">claimed_ta_inr</text>
+                  <text x="10" y="106" fill="#cbd5e1" font-size="10.5" font-family="monospace">approved_ta_inr</text>
+                </g>
+
+                <!-- leads -->
+                <g transform="translate(540,30)">
+                  <rect width="165" height="125" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+                  <rect width="165" height="26" rx="8" fill="#0284c7"/>
+                  <text x="10" y="17" fill="#fff" font-size="11.5" font-weight="700">leads</text>
+                  <text x="10" y="44" fill="#fde68a" font-size="10.5" font-family="monospace">PK lead_id</text>
+                  <text x="10" y="60" fill="#93c5fd" font-size="10.5" font-family="monospace">FK clinic_id (NULL ok)</text>
+                  <text x="10" y="76" fill="#93c5fd" font-size="10.5" font-family="monospace">FK rep_id (NULL ok)</text>
+                  <text x="10" y="92" fill="#cbd5e1" font-size="10.5" font-family="monospace">city, source_channel</text>
+                  <text x="10" y="108" fill="#cbd5e1" font-size="10.5" font-family="monospace">is_good_lead, hv_*</text>
+                </g>
+
+                <!-- Standalone tables -->
+                <g transform="translate(740,25)">
+                  <rect width="160" height="86" rx="8" fill="#1e293b" stroke="#f59e0b" stroke-width="1.5"/>
+                  <rect width="160" height="24" rx="8" fill="#d97706"/>
+                  <text x="10" y="16" fill="#fff" font-size="11" font-weight="700">camp_bookings</text>
+                  <text x="10" y="41" fill="#fde68a" font-size="10" font-family="monospace">PK booking_id</text>
+                  <text x="10" y="57" fill="#cbd5e1" font-size="10" font-family="monospace">campus, channel, coupon</text>
+                  <text x="10" y="73" fill="#fca5a5" font-size="9.5" font-family="monospace">⚠ 9 deliberate duplicates</text>
+                </g>
+
+                <g transform="translate(740,126)">
+                  <rect width="160" height="84" rx="8" fill="#1e293b" stroke="#8b5cf6" stroke-width="1.5"/>
+                  <rect width="160" height="24" rx="8" fill="#7c3aed"/>
+                  <text x="10" y="16" fill="#fff" font-size="11" font-weight="700">sf_pipeline</text>
+                  <text x="10" y="41" fill="#fde68a" font-size="10" font-family="monospace">PK opp_id</text>
+                  <text x="10" y="57" fill="#cbd5e1" font-size="10" font-family="monospace">stage, deal_value_inr</text>
+                  <text x="10" y="73" fill="#cbd5e1" font-size="10" font-family="monospace">lead_score, is_upsell</text>
+                </g>
+
+                <g transform="translate(740,224)">
+                  <rect width="160" height="84" rx="8" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/>
+                  <rect width="160" height="24" rx="8" fill="#475569"/>
+                  <text x="10" y="16" fill="#fff" font-size="11" font-weight="700">support_tickets</text>
+                  <text x="10" y="41" fill="#fde68a" font-size="10" font-family="monospace">PK ticket_id</text>
+                  <text x="10" y="57" fill="#cbd5e1" font-size="10" font-family="monospace">region, city, channel</text>
+                  <text x="10" y="73" fill="#cbd5e1" font-size="10" font-family="monospace">FCR, AHT, csat_score</text>
+                </g>
+              </svg>
+            </div>
+          </div></div>
+
+          <!-- Top 5 Beginner Traps -->
+          <div class="card"><div class="card-body">
+            <h3 style="margin:0 0 10px; font-size:14px;">Top 5 Beginner SQL Traps (and How to Avoid Them)</h3>
+            <div style="display:flex; flex-direction:column; gap:8px; font-size:12.5px;">
+              <div class="callout callout-warn"><strong>1. Using <code>= NULL</code> instead of <code>IS NULL</code>:</strong> In SQL, NULL means "unknown", so <code>rep_id = NULL</code> always returns 0 rows. Always write <code>WHERE rep_id IS NULL</code>.</div>
+              <div class="callout callout-warn"><strong>2. Integer division returning 0:</strong> In SQLite &amp; PostgreSQL, <code>7 / 10</code> evaluates to <code>0</code>. Always multiply by <code>1.0</code> or <code>100.0</code> first (e.g., <code>100.0 * hits / total</code>).</div>
+              <div class="callout callout-warn"><strong>3. Putting <code>COUNT()</code> or <code>SUM()</code> in <code>WHERE</code>:</strong> <code>WHERE</code> filters individual rows <em>before</em> grouping. Use <code>HAVING</code> to filter grouped totals.</div>
+              <div class="callout callout-warn"><strong>4. Forgetting <code>LEFT JOIN</code> when looking for zeros:</strong> An <code>INNER JOIN</code> silently drops reps with 0 visits or clinics with 0 leads. Use <code>LEFT JOIN</code> to keep everyone.</div>
+              <div class="callout callout-warn"><strong>5. Missing quotes or wrong quotes:</strong> Text values like <code>'Bengaluru'</code> use <strong>single quotes</strong>. Double quotes are for column/table identifiers.</div>
+            </div>
+          </div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: SCHEMA & DATA -->
+    <section id="view-schema" class="main-view">
+      <div class="schema-layout">
+        <div id="schemaList" class="schema-list"></div>
+        <div id="schemaDetail" class="page-scroll"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: PLAYGROUND -->
+    <section id="view-playground" class="main-view">
+      <div class="page-scroll">
+        <div class="container">
+          <div class="card"><div class="card-body">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+              <div>
+                <h2 style="margin:0; font-size:16px; font-weight:800;">Free-Form SQL Playground</h2>
+                <p style="margin:2px 0 0; font-size:12px; color:var(--text-soft);">Experiment freely against all 8 tables, export results to CSV, or reset the database anytime.</p>
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button class="btn btn-secondary btn-sm" onclick="exportPlaygroundCsv()">⬇ Export CSV</button>
+                <button class="btn btn-warn btn-sm" onclick="resetDatabase()">↺ Reset DB</button>
+              </div>
+            </div>
+
+            <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+              <button class="chip" onclick="loadPgStarter(0)">All Table Row Counts</button>
+              <button class="chip" onclick="loadPgStarter(1)">Find Duplicate Camps</button>
+              <button class="chip" onclick="loadPgStarter(2)">Unassigned Leads</button>
+              <button class="chip" onclick="loadPgStarter(3)">Top 5 EdTech Deals</button>
+              <button class="chip" onclick="loadPgStarter(4)">City Revenue Rollup</button>
+            </div>
+
+            <div class="card editor-card">
+              <div class="editor-toolbar">
+                <button class="btn btn-primary" onclick="runPlaygroundQuery()">▶ Run Playground Query</button>
+                <span style="font-size:11.5px; color:var(--text-soft);"><code>Ctrl/Cmd + Enter</code> to run</span>
+              </div>
+              <div class="editor-shell">
+                <div id="pgGutter" class="gutter">1</div>
+                <textarea id="pgEditor" class="sql-input" spellcheck="false" placeholder="SELECT * FROM field_reps LIMIT 10;"></textarea>
+              </div>
+            </div>
+          </div></div>
+
+          <div class="card"><div class="card-body">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <h3 style="margin:0; font-size:13.5px;">Playground Output</h3>
+              <span id="pgMeta" style="font-size:11px; color:var(--text-soft); font-family:var(--font-mono);">—</span>
+            </div>
+            <div id="pgResult"><p style="font-size:12px; color:var(--text-soft); margin:0;">Run a query above to view results.</p></div>
+          </div></div>
+
+          <div class="card"><div class="card-body">
+            <h3 style="margin:0 0 8px; font-size:13.5px;">Recent Query History</h3>
+            <div id="pgHistory" style="display:flex; flex-direction:column; gap:6px; font-size:12px; color:var(--text-soft);">No queries run yet.</div>
+          </div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 5: CHEAT SHEET -->
+    <section id="view-cheatsheet" class="main-view">
+      <div class="page-scroll">
+        <div class="container">
+          <!-- Interactive Execution Order Diagram -->
+          <div class="card"><div class="card-body">
+            <h2 style="margin:0 0 4px; font-size:16px; font-weight:800;">SQL Logical Execution Order</h2>
+            <p style="margin:0 0 12px; font-size:12.5px; color:var(--text-muted);">Click any step below to see what the SQL engine does—and why you <strong>cannot use a SELECT alias inside WHERE</strong>.</p>
+            <div id="execSteps" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;"></div>
+            <div id="execDetail" class="callout callout-info" style="font-size:12.5px;"></div>
+          </div></div>
+
+          <!-- Searchable Sheets -> SQL Table -->
+          <div class="card"><div class="card-body">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+              <h2 style="margin:0; font-size:16px; font-weight:800;">Google Sheets / Excel → SQL Cheat Sheet</h2>
+              <input id="cheatSearch" type="text" oninput="renderCheatSheet()" placeholder="Search (e.g. XLOOKUP, SUMIFS, IFERROR)..." style="padding:7px 12px; border-radius:8px; border:1px solid var(--border-strong); background:var(--surface-alt); color:var(--text); font-size:12px; min-width:240px;" />
+            </div>
+            <div class="data-table-wrap" style="max-height:none;">
+              <table class="data-table">
+                <thead><tr><th>Sheets / Excel</th><th>SQL Equivalent</th><th>Notes</th></tr></thead>
+                <tbody id="cheatTableBody"></tbody>
+              </table>
+            </div>
+          </div></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- MODAL: HOST ON GITHUB PAGES -->
+  <div id="githubModal" class="overlay hidden" onclick="if(event.target===this) closeModal('githubModal')">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h2 style="margin:0; font-size:17px;">🚀 Host RevOps SQL Studio on GitHub Pages</h2>
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('githubModal')">Close</button>
+      </div>
+      <p style="font-size:12.5px; color:var(--text-muted); margin:0 0 12px; line-height:1.5;">
+        This app is 100% static (single <code>index.html</code> file, zero build step, zero backend). Choose either option:
+      </p>
+      <div class="callout callout-info" style="margin-bottom:10px;">
+        <strong>Option A — Standalone Repository</strong><br/>
+        1. Create a new public repo on GitHub (e.g. <code>revops-sql-studio</code>).<br/>
+        2. Upload this file renamed to <code>index.html</code> (plus an optional empty <code>.nojekyll</code> file and the downloaded <code>README.md</code>).<br/>
+        3. Go to <strong>Settings → Pages → Build and deployment</strong>, select <strong>Deploy from a branch → main / (root)</strong>, and click <strong>Save</strong>.
+      </div>
+      <div class="callout callout-success" style="margin-bottom:10px;">
+        <strong>Option B — Portfolio Subpath (e.g. <code>nizamps.github.io/sql-studio/</code>)</strong><br/>
+        1. Inside your existing GitHub Pages repo, create a folder named <code>sql-studio/</code>.<br/>
+        2. Place this file inside as <code>sql-studio/index.html</code>.<br/>
+        3. Push to <code>main</code> — it works immediately with zero broken asset paths!
+      </div>
+      <div style="background:var(--code-bg); color:var(--code-text); padding:10px 12px; border-radius:8px; font-family:var(--font-mono); font-size:11.5px; margin-bottom:12px;">
+        # Local preview tip (optional)<br/>
+        python3 -m http.server 8000<br/>
+        # Then open http://localhost:8000
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-primary btn-sm" onclick="copyText('python3 -m http.server 8000')">Copy Local Server Command</button>
+        <button class="btn btn-secondary btn-sm" onclick="exportReadmeFile()">Download README.md</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: RESET PROGRESS -->
+  <div id="resetModal" class="overlay hidden" onclick="if(event.target===this) closeModal('resetModal')">
+    <div class="modal-box" style="max-width:380px;">
+      <h3 style="margin:0 0 8px;">Reset All Progress?</h3>
+      <p style="margin:0 0 14px; font-size:12.5px; color:var(--text-muted);">This clears all solved checkmarks, saved SQL drafts, and playground history from your browser.</p>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn btn-secondary" onclick="closeModal('resetModal')">Cancel</button>
+        <button class="btn" style="background:var(--danger); color:#fff;" onclick="confirmReset()">Reset Everything</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+// ============================================================================
+// 1. SAFE STORAGE HELPER
+// ============================================================================
+const safeStorage = {
+  get(key, fallback) {
+    try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+    catch { return fallback; }
+  },
+  set(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+  }
+};
+
+// ============================================================================
+// 2. DETERMINISTIC SYNTHETIC 8-TABLE REVOPS DATABASE (~490 ROWS)
+// ============================================================================
+function buildSeedSql() {
+  const lines = [
+    '-- RevOps SQL Studio — Synthetic Practice Database (SQLite)',
+    '-- 100% synthetic Bengaluru/India HealthTech, EdTech & Support data.',
+    '',
+    `CREATE TABLE field_reps (
+      rep_id INTEGER PRIMARY KEY,
+      rep_name TEXT NOT NULL,
+      team TEXT CHECK(team IN ('Inside Sales','RM','CAM')),
+      city TEXT CHECK(city IN ('Bengaluru','Mumbai','Hyderabad','Pune','Chennai','Delhi')),
+      manager_name TEXT NOT NULL,
+      monthly_target_inr INTEGER NOT NULL,
+      joining_date TEXT NOT NULL,
+      is_active INTEGER NOT NULL CHECK(is_active IN (0,1))
+    );`,
+    `CREATE TABLE clinics (
+      clinic_id INTEGER PRIMARY KEY,
+      clinic_name TEXT NOT NULL,
+      city TEXT NOT NULL,
+      is_even_pay INTEGER NOT NULL CHECK(is_even_pay IN (0,1)),
+      discount_inr INTEGER NOT NULL,
+      onboarded_date TEXT NOT NULL,
+      assigned_cam_id INTEGER REFERENCES field_reps(rep_id)
+    );`,
+    `CREATE TABLE leads (
+      lead_id INTEGER PRIMARY KEY,
+      created_date TEXT NOT NULL,
+      city TEXT NOT NULL,
+      source_channel TEXT CHECK(source_channel IN ('Even Pay Clinic','Meta Ads','Google Ads','Referral','Walk-in','META ADS','meta ads')),
+      clinic_id INTEGER REFERENCES clinics(clinic_id),
+      rep_id INTEGER REFERENCES field_reps(rep_id),
+      lead_status TEXT CHECK(lead_status IN ('New','Contacted','Good Lead','Dropped','Converted')),
+      is_good_lead INTEGER NOT NULL CHECK(is_good_lead IN (0,1)),
+      hv_scheduled_date TEXT,
+      hv_completed INTEGER NOT NULL CHECK(hv_completed IN (0,1)),
+      expected_closure_inr INTEGER NOT NULL,
+      priority_tier TEXT
+    );`,
+    `CREATE TABLE clinic_visits (
+      visit_id INTEGER PRIMARY KEY,
+      rep_id INTEGER NOT NULL REFERENCES field_reps(rep_id),
+      clinic_id INTEGER NOT NULL REFERENCES clinics(clinic_id),
+      visit_date TEXT NOT NULL,
+      gps_verified INTEGER NOT NULL CHECK(gps_verified IN (0,1)),
+      claimed_ta_inr INTEGER NOT NULL,
+      approved_ta_inr INTEGER NOT NULL
+    );`,
+    `CREATE TABLE daily_rep_activity (
+      activity_id INTEGER PRIMARY KEY,
+      rep_id INTEGER NOT NULL REFERENCES field_reps(rep_id),
+      activity_date TEXT NOT NULL,
+      calls_made INTEGER NOT NULL,
+      talk_time_mins INTEGER NOT NULL,
+      attendance_status TEXT CHECK(attendance_status IN ('Present','Half Day','Absent')),
+      deals_closed INTEGER NOT NULL
+    );`,
+    `CREATE TABLE camp_bookings (
+      booking_id INTEGER PRIMARY KEY,
+      camp_date TEXT NOT NULL,
+      campus TEXT CHECK(campus IN ('EHRC','Altius')),
+      specialty TEXT NOT NULL,
+      channel TEXT CHECK(channel IN ('MsgKart','CleverTap','WhatsApp','Call Center','Walk-in')),
+      coupon_code TEXT,
+      patient_phone_hash TEXT NOT NULL,
+      booking_fee_inr INTEGER NOT NULL,
+      opd_completed INTEGER NOT NULL CHECK(opd_completed IN (0,1)),
+      booked_at TEXT NOT NULL
+    );`,
+    `CREATE TABLE sf_pipeline (
+      opp_id INTEGER PRIMARY KEY,
+      created_date TEXT NOT NULL,
+      close_date TEXT,
+      rep_name TEXT NOT NULL,
+      lead_source TEXT NOT NULL,
+      stage TEXT CHECK(stage IN ('MQL','SQL','Proposal','Negotiation','Closed Won','Closed Lost')),
+      deal_value_inr INTEGER,
+      lead_score INTEGER NOT NULL,
+      is_upsell INTEGER NOT NULL CHECK(is_upsell IN (0,1))
+    );`,
+    `CREATE TABLE support_tickets (
+      ticket_id INTEGER PRIMARY KEY,
+      ticket_date TEXT NOT NULL,
+      region TEXT CHECK(region IN ('US-East','US-West','US-Central')),
+      city TEXT NOT NULL,
+      channel TEXT CHECK(channel IN ('Voice','Chat','Email')),
+      first_contact_resolved INTEGER NOT NULL CHECK(first_contact_resolved IN (0,1)),
+      handle_time_sec INTEGER NOT NULL,
+      csat_score INTEGER NOT NULL
+    );`,
+    ''
+  ];
+
+  // Deterministic PRNG
+  let s = 20261222;
+  const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  const pick = arr => arr[Math.floor(rnd() * arr.length)];
+  const pad = n => String(n).padStart(2, '0');
+  const q = v => v === null || v === undefined ? 'NULL' : `'${String(v).replace(/'/g, "''")}'`;
+
+  // 1. field_reps (24 reps; reps 23 & 24 deliberately have ZERO clinic visits)
+  const cities = ['Bengaluru','Mumbai','Hyderabad','Pune','Chennai','Delhi'];
+  const teams = ['Inside Sales','RM','CAM'];
+  const managers = { Bengaluru:'Ramesh Iyer', Mumbai:'Kavita Shah', Hyderabad:'Suresh Reddy', Pune:'Nitin Joshi', Chennai:'Deepa Menon', Delhi:'Vikas Malhotra' };
+  const repNames = [
+    'Aarav Mehta','Priya Nair','Rohan Verma','Sneha Kulkarni',
+    'Vikram Joshi','Ananya Deshmukh','Karthik Reddy','Divya Rao',
+    'Siddharth Iyer','Meera Patel','Arjun Kulkarni','Neha Sharma',
+    'Kavin Sundaram','Lakshmi Menon','Harish Nair','Kabir Malhotra',
+    'Ishita Gupta','Aditya Kapoor','Ritu Verma','Manoj Tiwari',
+    'Pooja Bhat','Nikhil Jain','Tanvi Kulkarni','Sanjay Pillai'
+  ];
+  for (let i = 1; i <= 24; i++) {
+    const city = cities[Math.floor((i - 1) / 4)];
+    const team = teams[(i - 1) % 3];
+    const target = team === 'Inside Sales' ? 420000 : (team === 'RM' ? 350000 : 280000);
+    const active = (i === 20 || i === 24) ? 0 : 1;
+    const jdate = `2025-${pad(1 + (i % 10))}-${pad(5 + (i % 20))}`;
+    lines.push(`INSERT INTO field_reps VALUES (${i},${q(repNames[i-1])},${q(team)},${q(city)},${q(managers[city])},${target},${q(jdate)},${active});`);
+  }
+
+  // 2. clinics (18 clinics; clinics 17 & 18 deliberately have ZERO leads)
+  const clinicNames = [
+    'Indiranagar Care Clinic','Koramangala Family Med','Even Pay Whitefield Care','Jayanagar Health Point',
+    'Bandra Care Clinic','Andheri West Wellness','Even Pay Powai Hub',
+    'Banjara Hills Care Center','Gachibowli Family Clinic','Even Pay Madhapur Clinic',
+    'Baner Care Clinic','Kothrud Health Plus','Even Pay Wakad Clinic',
+    'Adyar Care Clinic','Velachery Wellness Hub','Saket Metro Care Clinic',
+    'Noida Sector 18 Clinic','Gurgaon Cyber Care Center'
+  ];
+  for (let i = 1; i <= 18; i++) {
+    const city = i <= 4 ? 'Bengaluru' : i <= 7 ? 'Mumbai' : i <= 10 ? 'Hyderabad' : i <= 13 ? 'Pune' : i <= 15 ? 'Chennai' : 'Delhi';
+    const isEP = clinicNames[i-1].startsWith('Even Pay') || i % 3 === 0 ? 1 : 0;
+    const disc = isEP ? 250 : 0;
+    const camId = ((i - 1) % 6) * 4 + 3; // valid CAM rep_id
+    lines.push(`INSERT INTO clinics VALUES (${i},${q(clinicNames[i-1])},${q(city)},${isEP},${disc},${q(`2025-${pad(2 + (i % 8))}-10`)},${camId});`);
+  }
+
+  // 3. leads (120 leads; include NULL rep_id, NULL clinic_id, messy city/channel strings)
+  const baseChannels = ['Even Pay Clinic','Meta Ads','Google Ads','Referral','Walk-in'];
+  for (let i = 1; i <= 120; i++) {
+    const m = 7 + (i % 4); // Jul..Oct 2026
+    const d = 1 + ((i * 3) % 28);
+    const cdate = `2026-${pad(m)}-${pad(d)}`;
+    let city = pick(cities);
+    if (i === 4 || i === 19) city = '  bengaluru ';
+    if (i === 12 || i === 37) city = ' MUMBAI';
+    if (i === 52) city = 'hyderabad  ';
+    let ch = pick(baseChannels);
+    if (i === 7) ch = 'META ADS';
+    if (i === 23) ch = 'meta ads';
+    const clinicId = (ch === 'Even Pay Clinic' || rnd() < 0.45) ? (1 + Math.floor(rnd() * 16)) : null; // never 17 or 18
+    const repId = (i % 15 === 0) ? null : (1 + Math.floor(rnd() * 22));
+    const r = rnd();
+    let status = 'New', good = 0, hvDate = null, hvDone = 0, closure = 0, prio = 'P2';
+    if (r < 0.18) { status = 'New'; }
+    else if (r < 0.36) { status = 'Contacted'; }
+    else if (r < 0.58) {
+      status = 'Good Lead'; good = 1; prio = rnd() < 0.5 ? 'P0' : 'P1';
+      hvDate = rnd() < 0.7 ? `2026-${pad(m)}-${pad(Math.min(28, d+2))}` : null;
+      hvDone = hvDate && rnd() < 0.55 ? 1 : 0;
+      closure = 25000 + Math.floor(rnd() * 65000);
+    } else if (r < 0.78) {
+      status = 'Converted'; good = 1; prio = 'P0';
+      hvDate = `2026-${pad(m)}-${pad(Math.min(28, d+1))}`;
+      hvDone = 1;
+      closure = 45000 + Math.floor(rnd() * 95000);
+    } else {
+      status = 'Dropped'; good = rnd() < 0.3 ? 1 : 0; prio = 'P2';
+      hvDate = good && rnd() < 0.5 ? `2026-${pad(m)}-${pad(Math.min(28, d+3))}` : null;
+      hvDone = 0;
+    }
+    if (i === 5) prio = null;
+    lines.push(`INSERT INTO leads VALUES (${i},${q(cdate)},${q(city)},${q(ch)},${q(clinicId)},${q(repId)},${q(status)},${good},${q(hvDate)},${hvDone},${closure},${q(prio)});`);
+  }
+
+  // 4. clinic_visits (65 visits; reps 23 & 24 have 0 visits!)
+  for (let i = 1; i <= 65; i++) {
+    const repId = 1 + (i % 22); // only 1..22
+    const clinicId = 1 + (i % 18);
+    const vdate = `2026-${pad(8 + (i % 3))}-${pad(1 + ((i * 2) % 27))}`;
+    const verified = rnd() < 0.74 ? 1 : 0;
+    const claimed = 250 + Math.floor(rnd() * 400);
+    const approved = verified ? claimed : 0;
+    lines.push(`INSERT INTO clinic_visits VALUES (${i},${repId},${clinicId},${q(vdate)},${verified},${claimed},${approved});`);
+  }
+
+  // 5. daily_rep_activity (90 rows)
+  for (let i = 1; i <= 90; i++) {
+    const repId = 1 + (i % 24);
+    const adate = `2026-10-${pad(1 + (i % 20))}`;
+    const att = rnd() < 0.78 ? 'Present' : (rnd() < 0.6 ? 'Half Day' : 'Absent');
+    const calls = att === 'Absent' ? 0 : (att === 'Half Day' ? 20 + Math.floor(rnd() * 25) : 55 + Math.floor(rnd() * 65));
+    const talk = att === 'Absent' ? 0 : Math.floor(calls * (1.3 + rnd() * 0.9));
+    const deals = att === 'Present' && rnd() < 0.45 ? 1 + Math.floor(rnd() * 2) : 0;
+    lines.push(`INSERT INTO daily_rep_activity VALUES (${i},${repId},${q(adate)},${calls},${talk},${q(att)},${deals});`);
+  }
+
+  // 6. camp_bookings (56 unique + 9 deliberate duplicates = 65 rows)
+  const specs = ['Ortho','Cardiology','Gastro','Neurology','ENT','Dental'];
+  const cChannels = ['MsgKart','CleverTap','WhatsApp','Call Center','Walk-in'];
+  const convRates = { MsgKart:0.70, CleverTap:0.65, WhatsApp:0.40, 'Call Center':0.25, 'Walk-in':0.15 };
+  const campRows = [];
+  for (let i = 1; i <= 56; i++) {
+    const m = 7 + (i % 3); // Jul, Aug, Sep 2026
+    const cdate = `2026-${pad(m)}-${pad(5 + ((i * 4) % 21))}`;
+    const campus = i % 2 === 0 ? 'EHRC' : 'Altius';
+    const spec = pick(specs);
+    const ch = pick(cChannels);
+    const coupon = i % 9 === 0 ? null : `${spec.slice(0,3).toUpperCase()}${10 + (i % 10)}`;
+    const hash = `ph_${String(1000 + i * 7).slice(0,4)}`;
+    const fee = i % 4 === 0 ? 199 : 99;
+    const opd = rnd() < convRates[ch] ? 1 : 0;
+    const bookedAt = `${cdate} ${pad(9 + (i % 8))}:${pad((i * 7) % 60)}:00`;
+    campRows.push([cdate, campus, spec, ch, coupon, hash, fee, opd, bookedAt]);
+  }
+  // 9 deliberate duplicates with later booked_at timestamps
+  for (let d = 0; d < 9; d++) {
+    const orig = campRows[d * 5];
+    const later = `${orig[0]} 20:${pad(10 + d)}:00`;
+    campRows.push([orig[0], orig[1], orig[2], orig[3], orig[4], orig[5], orig[6], orig[7], later]);
+  }
+  campRows.forEach((r, idx) => {
+    lines.push(`INSERT INTO camp_bookings VALUES (${idx+1},${q(r[0])},${q(r[1])},${q(r[2])},${q(r[3])},${q(r[4])},${q(r[5])},${r[6]},${r[7]},${q(r[8])});`);
+  });
+
+  // 7. sf_pipeline (65 rows)
+  const sfReps = ['Aarav Mehta','Sneha Kulkarni','Karthik Reddy','Meera Patel','Kavin Sundaram','Kabir Malhotra'];
+  const sfSources = ['Paid Search','LinkedIn Ads','Organic Web','Webinar','Referral'];
+  const sfStages = ['MQL','SQL','Proposal','Negotiation','Closed Won','Closed Lost'];
+  for (let i = 1; i <= 65; i++) {
+    const m = 6 + (i % 5);
+    const d = 1 + ((i * 2) % 18);
+    const created = `2026-${pad(m)}-${pad(d)}`;
+    const stage = i <= 12 ? 'Proposal' : (i <= 22 ? 'Negotiation' : pick(sfStages));
+    const closed = (stage === 'Closed Won' || stage === 'Closed Lost') ? `2026-${pad(m)}-${pad(Math.min(28, d + 4 + (i % 9)))}` : null;
+    const val = stage === 'MQL' ? null : (20000 + Math.floor(rnd() * 95000));
+    const score = 25 + Math.floor(rnd() * 75);
+    const upsell = stage === 'Closed Won' && rnd() < 0.3 ? 1 : 0;
+    lines.push(`INSERT INTO sf_pipeline VALUES (${i},${q(created)},${q(closed)},${q(pick(sfReps))},${q(pick(sfSources))},${q(stage)},${q(val)},${score},${upsell});`);
+  }
+
+  // 8. support_tickets (60 rows)
+  const regs = [
+    ['US-East','New York'],['US-East','Boston'],
+    ['US-West','San Francisco'],['US-West','Seattle'],
+    ['US-Central','Chicago'],['US-Central','Austin']
+  ];
+  const sCh = ['Voice','Chat','Email'];
+  for (let i = 1; i <= 60; i++) {
+    const tdate = `2026-10-${pad(1 + (i % 25))}`;
+    const [reg, city] = pick(regs);
+    const ch = pick(sCh);
+    const fcr = rnd() < 0.93 ? 1 : 0;
+    const aht = (ch === 'Voice' ? 320 : ch === 'Chat' ? 480 : 720) + Math.floor(rnd() * 240);
+    const csat = rnd() < 0.72 ? 5 : (rnd() < 0.8 ? 4 : 3);
+    lines.push(`INSERT INTO support_tickets VALUES (${i},${q(tdate)},${q(reg)},${q(city)},${q(ch)},${fcr},${aht},${csat});`);
+  }
+
+  return lines.join('\n');
+}
+
+const SEED_SQL = buildSeedSql();
+
+// Schema metadata for Browser & Chips
+const TABLES_META = [
+  { name:'field_reps', desc:'24 reps across 3 teams & 6 cities (reps 23 & 24 have 0 visits)', cols:[['rep_id','INT','PK'],['rep_name','TEXT',''],['team','TEXT',''],['city','TEXT',''],['manager_name','TEXT',''],['monthly_target_inr','INT',''],['joining_date','TEXT',''],['is_active','INT','0/1']] },
+  { name:'clinics', desc:'18 clinics (clinics 17 & 18 have 0 leads)', cols:[['clinic_id','INT','PK'],['clinic_name','TEXT',''],['city','TEXT',''],['is_even_pay','INT','0/1'],['discount_inr','INT',''],['onboarded_date','TEXT',''],['assigned_cam_id','INT','FK']] },
+  { name:'leads', desc:'120 leads (includes NULL rep_id & messy city/channel text)', cols:[['lead_id','INT','PK'],['created_date','TEXT',''],['city','TEXT',''],['source_channel','TEXT',''],['clinic_id','INT','FK'],['rep_id','INT','FK'],['lead_status','TEXT',''],['is_good_lead','INT','0/1'],['hv_scheduled_date','TEXT',''],['hv_completed','INT','0/1'],['expected_closure_inr','INT',''],['priority_tier','TEXT','']] },
+  { name:'clinic_visits', desc:'65 visits with GPS verification & TA claim vs approved', cols:[['visit_id','INT','PK'],['rep_id','INT','FK'],['clinic_id','INT','FK'],['visit_date','TEXT',''],['gps_verified','INT','0/1'],['claimed_ta_inr','INT',''],['approved_ta_inr','INT','']] },
+  { name:'daily_rep_activity', desc:'90 daily calling, talk-time & attendance records', cols:[['activity_id','INT','PK'],['rep_id','INT','FK'],['activity_date','TEXT',''],['calls_made','INT',''],['talk_time_mins','INT',''],['attendance_status','TEXT',''],['deals_closed','INT','']] },
+  { name:'camp_bookings', desc:'65 rows (includes 9 deliberate duplicates & NULL coupons)', cols:[['booking_id','INT','PK'],['camp_date','TEXT',''],['campus','TEXT',''],['specialty','TEXT',''],['channel','TEXT',''],['coupon_code','TEXT',''],['patient_phone_hash','TEXT',''],['booking_fee_inr','INT',''],['opd_completed','INT','0/1'],['booked_at','TEXT','']] },
+  { name:'sf_pipeline', desc:'65 Salesforce EdTech deals with scores & upsell flags', cols:[['opp_id','INT','PK'],['created_date','TEXT',''],['close_date','TEXT',''],['rep_name','TEXT',''],['lead_source','TEXT',''],['stage','TEXT',''],['deal_value_inr','INT',''],['lead_score','INT',''],['is_upsell','INT','0/1']] },
+  { name:'support_tickets', desc:'60 US multi-channel support tickets (FCR, AHT, CSAT)', cols:[['ticket_id','INT','PK'],['ticket_date','TEXT',''],['region','TEXT',''],['city','TEXT',''],['channel','TEXT',''],['first_contact_resolved','INT','0/1'],['handle_time_sec','INT',''],['csat_score','INT','']] },
+];
+
+// ============================================================================
+// 3. 11-MODULE, 35-CHALLENGE CURRICULUM
+// ============================================================================
+const MODULES = [
+  {
+    id:'m0', title:'Module 0: Absolute Basics — Reading Tables', difficulty:'Zero / Basic', pill:'pill-zero',
+    concept:'Every SQL query starts with <code>SELECT</code> (what columns you want) and <code>FROM</code> (which table to read). Use <code>*</code> to inspect everything, <code>AS</code> to rename columns, and <code>DISTINCT</code> to remove duplicates.',
+    challenges:[
+      { id:'0.1', title:'First Query Ever', tables:['clinics'], goal:'Inspect all columns and rows in the <code>clinics</code> table using <code>SELECT *</code>.', bridge:'Opening a sheet tab and viewing every row/column.', dialect:'Identical across SQLite, PostgreSQL, MySQL, BigQuery & SQL Server.', starter:'SELECT * FROM clinics;', solution:'SELECT * FROM clinics;', hints:['Use an asterisk (*) after SELECT to return all columns.','Write: SELECT * FROM clinics;','SELECT * FROM clinics;'], orderSensitive:false },
+      { id:'0.2', title:'Picking Columns', tables:['field_reps'], goal:'Return only <code>rep_name</code>, <code>team</code>, and <code>city</code> from <code>field_reps</code>.', bridge:'Hiding extra columns so you only view key fields.', dialect:'Standard ANSI SQL across every database.', starter:'SELECT rep_name, -- add team and city\nFROM field_reps;', solution:'SELECT rep_name, team, city FROM field_reps;', hints:['Separate column names with commas.','Make sure there is NO trailing comma before FROM.','SELECT rep_name, team, city FROM field_reps;'], orderSensitive:false },
+      { id:'0.3', title:'Aliases & Math (AS)', tables:['field_reps'], goal:'Return <code>rep_name</code>, <code>monthly_target_inr</code>, and <code>monthly_target_inr * 0.10 AS potential_incentive</code> from <code>field_reps</code>.', bridge:'Adding a calculated column <code>=B2*0.10</code>.', dialect:'Standard across all SQL dialects.', starter:'SELECT rep_name,\n       monthly_target_inr,\n       -- calculate 10% incentive here\nFROM field_reps;', solution:'SELECT rep_name, monthly_target_inr, monthly_target_inr * 0.10 AS potential_incentive FROM field_reps;', hints:['Multiply monthly_target_inr by 0.10.','Name the calculated column using AS potential_incentive.','SELECT rep_name, monthly_target_inr, monthly_target_inr * 0.10 AS potential_incentive FROM field_reps;'], orderSensitive:false },
+      { id:'0.4', title:'Unique Values (DISTINCT)', tables:['field_reps'], goal:'List every distinct <code>city</code> from <code>field_reps</code>.', bridge:'Using <code>=UNIQUE(D2:D25)</code> in Google Sheets.', dialect:'Standard across all SQL dialects.', starter:'SELECT DISTINCT \nFROM field_reps;', solution:'SELECT DISTINCT city FROM field_reps;', hints:['Place DISTINCT right after SELECT.','SELECT DISTINCT city FROM field_reps;','SELECT DISTINCT city FROM field_reps;'], orderSensitive:false },
+    ]
+  },
+  {
+    id:'m1', title:'Module 1: Sorting & Limiting', difficulty:'Beginner', pill:'pill-beginner',
+    concept:'<code>ORDER BY</code> sorts your result ascending (<code>ASC</code>, default) or descending (<code>DESC</code>). <code>LIMIT N</code> keeps only the top N rows—ideal for Top 5 / Bottom 5 leaderboards.',
+    challenges:[
+      { id:'1.1', title:'Top 5 Biggest Deals', tables:['sf_pipeline'], goal:'From <code>sf_pipeline</code>, return <code>opp_id</code>, <code>rep_name</code>, <code>stage</code>, and <code>deal_value_inr</code> for rows where <code>deal_value_inr IS NOT NULL</code>, sorted by <code>deal_value_inr DESC</code>, keeping the top <code>5</code>.', bridge:'Sort Z→A on Deal Value and read rows 1–5.', dialect:'SQL Server uses SELECT TOP 5; SQLite/Postgres/MySQL/BigQuery use LIMIT 5.', starter:'SELECT opp_id, rep_name, stage, deal_value_inr\nFROM sf_pipeline\nWHERE deal_value_inr IS NOT NULL\nORDER BY deal_value_inr DESC\nLIMIT 5;', solution:'SELECT opp_id, rep_name, stage, deal_value_inr FROM sf_pipeline WHERE deal_value_inr IS NOT NULL ORDER BY deal_value_inr DESC LIMIT 5;', hints:['Filter out NULLs with WHERE deal_value_inr IS NOT NULL.','Sort descending with ORDER BY deal_value_inr DESC LIMIT 5.','SELECT opp_id, rep_name, stage, deal_value_inr FROM sf_pipeline WHERE deal_value_inr IS NOT NULL ORDER BY deal_value_inr DESC LIMIT 5;'], orderSensitive:true },
+      { id:'1.2', title:'Multi-Column Sort', tables:['field_reps'], goal:'Return <code>city</code>, <code>rep_name</code>, and <code>team</code> from <code>field_reps</code> ordered by <code>city ASC, rep_name ASC</code>.', bridge:'Multi-level Sort: City A→Z, then Rep Name A→Z.', dialect:'Standard across all SQL dialects.', starter:'SELECT city, rep_name, team\nFROM field_reps\nORDER BY city ASC, rep_name ASC;', solution:'SELECT city, rep_name, team FROM field_reps ORDER BY city ASC, rep_name ASC;', hints:['Separate multiple sort columns with a comma in ORDER BY.','Write ORDER BY city ASC, rep_name ASC.','SELECT city, rep_name, team FROM field_reps ORDER BY city ASC, rep_name ASC;'], orderSensitive:true },
+      { id:'1.3', title:'Oldest 5 Leads', tables:['leads'], goal:'Return <code>lead_id</code>, <code>created_date</code>, <code>city</code>, and <code>source_channel</code> from <code>leads</code> ordered by <code>created_date ASC, lead_id ASC</code> with <code>LIMIT 5</code>.', bridge:'Sort Date Oldest→Newest and view first 5 leads.', dialect:'Standard in SQLite, Postgres, MySQL, BigQuery.', starter:'SELECT lead_id, created_date, city, source_channel\nFROM leads\n-- sort oldest first and limit to 5', solution:'SELECT lead_id, created_date, city, source_channel FROM leads ORDER BY created_date ASC, lead_id ASC LIMIT 5;', hints:['Add ORDER BY created_date ASC, lead_id ASC.','Append LIMIT 5 at the end.','SELECT lead_id, created_date, city, source_channel FROM leads ORDER BY created_date ASC, lead_id ASC LIMIT 5;'], orderSensitive:true },
+    ]
+  },
+  {
+    id:'m2', title:'Module 2: Filtering Rows (WHERE & NULL)', difficulty:'Beginner', pill:'pill-beginner',
+    concept:'<code>WHERE</code> filters rows using <code>=</code>, <code>AND</code>, <code>OR</code>, <code>BETWEEN</code>, <code>IN</code>, <code>LIKE</code>, and <code>IS NULL</code>. Remember: <code>= NULL</code> never works in SQL!',
+    challenges:[
+      { id:'2.1', title:'Exact Match (AND)', tables:['field_reps'], goal:'Find active RM reps in Bengaluru: return <code>rep_id</code>, <code>rep_name</code>, <code>city</code>, <code>team</code> from <code>field_reps</code> where <code>team = \'RM\'</code>, <code>city = \'Bengaluru\'</code>, and <code>is_active = 1</code>.', bridge:'Applying 3 column filters simultaneously.', dialect:'Single quotes are required for text literals.', starter:'SELECT rep_id, rep_name, city, team\nFROM field_reps\nWHERE team = \'RM\'\n  AND city = \'Bengaluru\'\n  AND is_active = 1;', solution:"SELECT rep_id, rep_name, city, team FROM field_reps WHERE team = 'RM' AND city = 'Bengaluru' AND is_active = 1;", hints:['Combine conditions with AND.','Use single quotes around RM and Bengaluru.',"SELECT rep_id, rep_name, city, team FROM field_reps WHERE team = 'RM' AND city = 'Bengaluru' AND is_active = 1;"], orderSensitive:false },
+      { id:'2.2', title:'Ranges & Lists (BETWEEN + IN)', tables:['sf_pipeline'], goal:'From <code>sf_pipeline</code>, return <code>opp_id</code>, <code>stage</code>, and <code>deal_value_inr</code> where <code>stage IN (\'Proposal\', \'Negotiation\')</code> and <code>deal_value_inr BETWEEN 40000 AND 90000</code>.', bridge:'Filter Stage list + Number filter Between 40k and 90k.', dialect:'BETWEEN is inclusive of both endpoints in all SQL dialects.', starter:"SELECT opp_id, stage, deal_value_inr\nFROM sf_pipeline\nWHERE stage IN ('Proposal', 'Negotiation')\n  AND deal_value_inr BETWEEN 40000 AND 90000;", solution:"SELECT opp_id, stage, deal_value_inr FROM sf_pipeline WHERE stage IN ('Proposal', 'Negotiation') AND deal_value_inr BETWEEN 40000 AND 90000;", hints:['Use IN (\'Proposal\', \'Negotiation\') for multi-value matching.','BETWEEN 40000 AND 90000 includes both 40000 and 90000.',"SELECT opp_id, stage, deal_value_inr FROM sf_pipeline WHERE stage IN ('Proposal', 'Negotiation') AND deal_value_inr BETWEEN 40000 AND 90000;"], orderSensitive:false },
+      { id:'2.3', title:'Pattern Matching (LIKE)', tables:['clinics'], goal:'Return <code>clinic_id</code>, <code>clinic_name</code>, and <code>city</code> from <code>clinics</code> where <code>clinic_name LIKE \'%Care%\' OR clinic_name LIKE \'Even Pay%\'</code>.', bridge:'Text filter "Contains Care" OR "Starts with Even Pay".', dialect:'SQLite LIKE is case-insensitive for ASCII. Postgres uses ILIKE for case-insensitive matching.', starter:"SELECT clinic_id, clinic_name, city\nFROM clinics\nWHERE clinic_name LIKE '%Care%'\n   OR clinic_name LIKE 'Even Pay%';", solution:"SELECT clinic_id, clinic_name, city FROM clinics WHERE clinic_name LIKE '%Care%' OR clinic_name LIKE 'Even Pay%';", hints:['% matches any sequence of zero or more characters.','Combine the two patterns with OR.',"SELECT clinic_id, clinic_name, city FROM clinics WHERE clinic_name LIKE '%Care%' OR clinic_name LIKE 'Even Pay%';"], orderSensitive:false },
+      { id:'2.4', title:'Missing Values (IS NULL)', tables:['leads'], goal:'Find unassigned leads: return <code>lead_id</code>, <code>created_date</code>, <code>city</code>, and <code>lead_status</code> from <code>leads</code> where <code>rep_id IS NULL</code>. Warning: <code>rep_id = NULL</code> returns 0 rows!', bridge:'Filter for (Blanks) in the rep_id column.', dialect:'IS NULL is universal across all SQL dialects.', starter:'SELECT lead_id, created_date, city, lead_status\nFROM leads\nWHERE rep_id IS NULL;', solution:'SELECT lead_id, created_date, city, lead_status FROM leads WHERE rep_id IS NULL;', hints:['Never use = NULL.','Always write WHERE rep_id IS NULL.','SELECT lead_id, created_date, city, lead_status FROM leads WHERE rep_id IS NULL;'], orderSensitive:false },
+    ]
+  },
+  {
+    id:'m3', title:'Module 3: Cleaning & Basic Functions', difficulty:'Beginner', pill:'pill-beginner',
+    concept:'Real CRM exports contain extra spaces, mixed casing, and blanks. Clean them with <code>TRIM()</code>, <code>UPPER()</code>, <code>COALESCE()</code>, and compute differences cleanly.',
+    challenges:[
+      { id:'3.1', title:'Clean Messy Text (TRIM + UPPER)', tables:['leads'], goal:'Return a deduplicated list of cleaned cities as <code>clean_city</code> using <code>SELECT DISTINCT TRIM(UPPER(city)) AS clean_city FROM leads ORDER BY clean_city ASC</code>.', bridge:'<code>=UNIQUE(TRIM(UPPER(city)))</code>.', dialect:'Standard across SQLite, Postgres, MySQL, BigQuery.', starter:'SELECT DISTINCT TRIM(UPPER(city)) AS clean_city\nFROM leads\nORDER BY clean_city ASC;', solution:'SELECT DISTINCT TRIM(UPPER(city)) AS clean_city FROM leads ORDER BY clean_city ASC;', hints:['Wrap city inside UPPER(city), then TRIM(...).','Use DISTINCT so messy variants collapse to 6 clean cities.','SELECT DISTINCT TRIM(UPPER(city)) AS clean_city FROM leads ORDER BY clean_city ASC;'], orderSensitive:true },
+      { id:'3.2', title:'Handle Blank Coupons (COALESCE)', tables:['camp_bookings'], goal:'Return <code>booking_id</code>, <code>channel</code>, and <code>COALESCE(coupon_code, \'NO_COUPON\') AS coupon_clean</code> from <code>camp_bookings</code>.', bridge:'<code>=IF(ISBLANK(F2),"NO_COUPON",F2)</code>.', dialect:'COALESCE() works in every major SQL dialect.', starter:"SELECT booking_id, channel,\n       COALESCE(coupon_code, 'NO_COUPON') AS coupon_clean\nFROM camp_bookings;", solution:"SELECT booking_id, channel, COALESCE(coupon_code, 'NO_COUPON') AS coupon_clean FROM camp_bookings;", hints:['COALESCE returns the first non-NULL value in its argument list.',"Write COALESCE(coupon_code, 'NO_COUPON') AS coupon_clean.","SELECT booking_id, channel, COALESCE(coupon_code, 'NO_COUPON') AS coupon_clean FROM camp_bookings;"], orderSensitive:false },
+      { id:'3.3', title:'Disallowed TA Math', tables:['clinic_visits'], goal:'From <code>clinic_visits</code>, return <code>clinic_id</code>, <code>rep_id</code>, <code>claimed_ta_inr</code>, <code>approved_ta_inr</code>, and <code>claimed_ta_inr - approved_ta_inr AS disallowed_ta</code> where <code>claimed_ta_inr &gt; approved_ta_inr</code>.', bridge:'Simple subtraction formula <code>=claimed-approved</code> with filter > 0.', dialect:'Standard ANSI SQL.', starter:'SELECT clinic_id, rep_id, claimed_ta_inr, approved_ta_inr,\n       claimed_ta_inr - approved_ta_inr AS disallowed_ta\nFROM clinic_visits\nWHERE claimed_ta_inr > approved_ta_inr;', solution:'SELECT clinic_id, rep_id, claimed_ta_inr, approved_ta_inr, claimed_ta_inr - approved_ta_inr AS disallowed_ta FROM clinic_visits WHERE claimed_ta_inr > approved_ta_inr;', hints:['Subtract approved_ta_inr from claimed_ta_inr.','Filter rows where claimed_ta_inr > approved_ta_inr.','SELECT clinic_id, rep_id, claimed_ta_inr, approved_ta_inr, claimed_ta_inr - approved_ta_inr AS disallowed_ta FROM clinic_visits WHERE claimed_ta_inr > approved_ta_inr;'], orderSensitive:false },
+    ]
+  },
+  {
+    id:'m4', title:'Module 4: Aggregating Totals', difficulty:'Intermediate', pill:'pill-intermediate',
+    concept:'Aggregate functions collapse all matching rows into a single summary metric: <code>COUNT(*)</code> counts rows, <code>COUNT(col)</code> skips NULLs, <code>SUM()</code>, <code>AVG()</code>, <code>MIN()</code>, and <code>MAX()</code>.',
+    challenges:[
+      { id:'4.1', title:'COUNT(*) vs COUNT(col) vs DISTINCT', tables:['leads'], goal:'From <code>leads</code>, return one row with: <code>total_leads</code> (<code>COUNT(*)</code>), <code>assigned_leads</code> (<code>COUNT(rep_id)</code>), and <code>unique_sources</code> (<code>COUNT(DISTINCT source_channel)</code>).', bridge:'COUNTA() vs COUNT() vs COUNTUNIQUE().', dialect:'Standard across all SQL dialects.', starter:'SELECT COUNT(*) AS total_leads,\n       COUNT(rep_id) AS assigned_leads,\n       COUNT(DISTINCT source_channel) AS unique_sources\nFROM leads;', solution:'SELECT COUNT(*) AS total_leads, COUNT(rep_id) AS assigned_leads, COUNT(DISTINCT source_channel) AS unique_sources FROM leads;', hints:['Notice COUNT(rep_id) is smaller than COUNT(*) because NULL rep_ids are skipped.','COUNT(DISTINCT source_channel) counts unique text values.','SELECT COUNT(*) AS total_leads, COUNT(rep_id) AS assigned_leads, COUNT(DISTINCT source_channel) AS unique_sources FROM leads;'], orderSensitive:false },
+      { id:'4.2', title:'Closed Won Revenue Summary', tables:['sf_pipeline'], goal:'From <code>sf_pipeline</code> for <code>stage = \'Closed Won\'</code>, return <code>won_deals</code>, <code>total_revenue</code>, <code>avg_deal</code> (rounded to 0 decimals), <code>min_deal</code>, and <code>max_deal</code>.', bridge:'Summary KPI bar at the top of a Salesforce report.', dialect:'Standard ANSI SQL.', starter:"SELECT COUNT(*) AS won_deals,\n       SUM(deal_value_inr) AS total_revenue,\n       ROUND(AVG(deal_value_inr), 0) AS avg_deal,\n       MIN(deal_value_inr) AS min_deal,\n       MAX(deal_value_inr) AS max_deal\nFROM sf_pipeline\nWHERE stage = 'Closed Won';", solution:"SELECT COUNT(*) AS won_deals, SUM(deal_value_inr) AS total_revenue, ROUND(AVG(deal_value_inr), 0) AS avg_deal, MIN(deal_value_inr) AS min_deal, MAX(deal_value_inr) AS max_deal FROM sf_pipeline WHERE stage = 'Closed Won';", hints:["Filter with WHERE stage = 'Closed Won'.","Use ROUND(AVG(deal_value_inr), 0) AS avg_deal.","SELECT COUNT(*) AS won_deals, SUM(deal_value_inr) AS total_revenue, ROUND(AVG(deal_value_inr), 0) AS avg_deal, MIN(deal_value_inr) AS min_deal, MAX(deal_value_inr) AS max_deal FROM sf_pipeline WHERE stage = 'Closed Won';"], orderSensitive:false },
+      { id:'4.3', title:'Field Verification Rate (%)', tables:['clinic_visits'], goal:'From <code>clinic_visits</code>, return <code>total_visits</code>, <code>verified_visits</code> (<code>SUM(gps_verified)</code>), and <code>verified_pct</code> rounded to 1 decimal (remember <code>100.0 *</code>!).', bridge:'<code>=ROUND(SUM(verified)/COUNTA(visits)*100, 1)</code>.', dialect:'Multiply by 100.0 in SQLite/Postgres to avoid integer division.', starter:'SELECT COUNT(*) AS total_visits,\n       SUM(gps_verified) AS verified_visits,\n       ROUND(100.0 * SUM(gps_verified) / COUNT(*), 1) AS verified_pct\nFROM clinic_visits;', solution:'SELECT COUNT(*) AS total_visits, SUM(gps_verified) AS verified_visits, ROUND(100.0 * SUM(gps_verified) / COUNT(*), 1) AS verified_pct FROM clinic_visits;', hints:['100.0 forces floating-point division.','Wrap with ROUND(..., 1).','SELECT COUNT(*) AS total_visits, SUM(gps_verified) AS verified_visits, ROUND(100.0 * SUM(gps_verified) / COUNT(*), 1) AS verified_pct FROM clinic_visits;'], orderSensitive:false },
+    ]
+  },
+  {
+    id:'m5', title:'Module 5: Grouping & HAVING', difficulty:'Intermediate', pill:'pill-intermediate',
+    concept:'<code>GROUP BY</code> is SQL\'s Pivot Table. Use <code>WHERE</code> to filter rows <em>before</em> grouping and <code>HAVING</code> to filter grouped buckets <em>after</em> aggregation.',
+    challenges:[
+      { id:'5.1', title:'Leads by Source Channel', tables:['leads'], goal:'Group <code>leads</code> by <code>UPPER(TRIM(source_channel)) AS channel</code> and return <code>channel</code> and <code>lead_count</code> (<code>COUNT(*)</code>), sorted by <code>lead_count DESC</code>.', bridge:'Pivot Table: Rows = Source Channel, Values = Count of Leads.', dialect:'Standard SQL.', starter:'SELECT UPPER(TRIM(source_channel)) AS channel,\n       COUNT(*) AS lead_count\nFROM leads\nGROUP BY UPPER(TRIM(source_channel))\nORDER BY lead_count DESC;', solution:'SELECT UPPER(TRIM(source_channel)) AS channel, COUNT(*) AS lead_count FROM leads GROUP BY UPPER(TRIM(source_channel)) ORDER BY lead_count DESC;', hints:['Clean source_channel with UPPER(TRIM(...)) so META ADS merges cleanly.','Sort descending by lead_count.','SELECT UPPER(TRIM(source_channel)) AS channel, COUNT(*) AS lead_count FROM leads GROUP BY UPPER(TRIM(source_channel)) ORDER BY lead_count DESC;'], orderSensitive:true },
+      { id:'5.2', title:'City-Level HV Completion Rate', tables:['leads'], goal:'Group <code>leads</code> by <code>TRIM(UPPER(city)) AS clean_city</code> and compute <code>scheduled_hvs</code> (<code>COUNT(hv_scheduled_date)</code>), <code>completed_hvs</code> (<code>SUM(hv_completed)</code>), and <code>hv_completion_pct</code> rounded to 1 decimal using <code>NULLIF(...,0)</code>. Order by <code>hv_completion_pct DESC</code>.', bridge:'Pivot Table + Calculated Field for HV Completion %.', dialect:'NULLIF(x,0) prevents division-by-zero across all dialects.', starter:'SELECT TRIM(UPPER(city)) AS clean_city,\n       COUNT(hv_scheduled_date) AS scheduled_hvs,\n       SUM(hv_completed) AS completed_hvs,\n       ROUND(100.0 * SUM(hv_completed) / NULLIF(COUNT(hv_scheduled_date), 0), 1) AS hv_completion_pct\nFROM leads\nGROUP BY TRIM(UPPER(city))\nORDER BY hv_completion_pct DESC;', solution:'SELECT TRIM(UPPER(city)) AS clean_city, COUNT(hv_scheduled_date) AS scheduled_hvs, SUM(hv_completed) AS completed_hvs, ROUND(100.0 * SUM(hv_completed) / NULLIF(COUNT(hv_scheduled_date), 0), 1) AS hv_completion_pct FROM leads GROUP BY TRIM(UPPER(city)) ORDER BY hv_completion_pct DESC;', hints:['COUNT(hv_scheduled_date) ignores NULLs automatically.','Divide by NULLIF(COUNT(hv_scheduled_date), 0).','SELECT TRIM(UPPER(city)) AS clean_city, COUNT(hv_scheduled_date) AS scheduled_hvs, SUM(hv_completed) AS completed_hvs, ROUND(100.0 * SUM(hv_completed) / NULLIF(COUNT(hv_scheduled_date), 0), 1) AS hv_completion_pct FROM leads GROUP BY TRIM(UPPER(city)) ORDER BY hv_completion_pct DESC;'], orderSensitive:true },
+      { id:'5.3', title:'WHERE vs HAVING', tables:['leads'], goal:'Return <code>TRIM(UPPER(city)) AS clean_city</code>, <code>total_leads</code>, and <code>good_leads</code> (<code>SUM(is_good_lead)</code>) for cities having <code>COUNT(*) &gt;= 10</code> and <code>SUM(is_good_lead) &gt;= 3</code>, ordered by <code>total_leads DESC</code>.', bridge:'Filtering a Pivot Table on aggregated Value totals.', dialect:'Postgres requires repeating aggregates inside HAVING (shown here).', starter:'SELECT TRIM(UPPER(city)) AS clean_city,\n       COUNT(*) AS total_leads,\n       SUM(is_good_lead) AS good_leads\nFROM leads\nGROUP BY TRIM(UPPER(city))\nHAVING COUNT(*) >= 10 AND SUM(is_good_lead) >= 3\nORDER BY total_leads DESC;', solution:'SELECT TRIM(UPPER(city)) AS clean_city, COUNT(*) AS total_leads, SUM(is_good_lead) AS good_leads FROM leads GROUP BY TRIM(UPPER(city)) HAVING COUNT(*) >= 10 AND SUM(is_good_lead) >= 3 ORDER BY total_leads DESC;', hints:['Put both conditions in HAVING after GROUP BY.','Combine with AND.','SELECT TRIM(UPPER(city)) AS clean_city, COUNT(*) AS total_leads, SUM(is_good_lead) AS good_leads FROM leads GROUP BY TRIM(UPPER(city)) HAVING COUNT(*) >= 10 AND SUM(is_good_lead) >= 3 ORDER BY total_leads DESC;'], orderSensitive:true },
+    ]
+  },
+  {
+    id:'m6', title:'Module 6: Connecting Tables (JOINs)', difficulty:'Intermediate', pill:'pill-intermediate',
+    concept:'<code>JOIN</code> replaces <code>XLOOKUP</code>. <code>INNER JOIN</code> keeps only matching rows. <code>LEFT JOIN</code> keeps all left-table rows (even with zero matches!). <code>LEFT JOIN ... WHERE right.id IS NULL</code> is an <strong>anti-join</strong>.',
+    challenges:[
+      { id:'6.1', title:'INNER JOIN — Verified RM TA', tables:['clinic_visits','field_reps'], goal:'Join <code>clinic_visits v</code> and <code>field_reps r</code> on <code>v.rep_id = r.rep_id</code> returning <code>r.rep_name</code>, <code>v.visit_date</code>, and <code>v.approved_ta_inr</code> where <code>v.gps_verified = 1</code>.', bridge:'XLOOKUP Rep Name from field_reps onto verified visits.', dialect:'Always alias tables (v, r) to avoid ambiguous column errors.', starter:'SELECT r.rep_name, v.visit_date, v.approved_ta_inr\nFROM clinic_visits v\nINNER JOIN field_reps r ON v.rep_id = r.rep_id\nWHERE v.gps_verified = 1;', solution:'SELECT r.rep_name, v.visit_date, v.approved_ta_inr FROM clinic_visits v INNER JOIN field_reps r ON v.rep_id = r.rep_id WHERE v.gps_verified = 1;', hints:['Use INNER JOIN field_reps r ON v.rep_id = r.rep_id.','Filter WHERE v.gps_verified = 1.','SELECT r.rep_name, v.visit_date, v.approved_ta_inr FROM clinic_visits v INNER JOIN field_reps r ON v.rep_id = r.rep_id WHERE v.gps_verified = 1;'], orderSensitive:false },
+      { id:'6.2', title:'LEFT JOIN — Zero-Visit Reps Audit', tables:['field_reps','clinic_visits'], goal:'Return ALL <code>field_reps r</code> (<code>r.rep_id</code>, <code>r.rep_name</code>, and <code>verified_visits</code> = <code>COUNT(v.visit_id)</code>) using a <code>LEFT JOIN</code> to <code>clinic_visits v</code> with <code>AND v.gps_verified = 1</code> inside the <code>ON</code> clause, ordered by <code>verified_visits ASC, r.rep_id ASC</code>.', bridge:'Keeping every rep in the roster even if their visit count is 0.', dialect:'Put right-table filters in ON (not WHERE) to preserve zero-match rows.', starter:'SELECT r.rep_id, r.rep_name, COUNT(v.visit_id) AS verified_visits\nFROM field_reps r\nLEFT JOIN clinic_visits v ON r.rep_id = v.rep_id AND v.gps_verified = 1\nGROUP BY r.rep_id, r.rep_name\nORDER BY verified_visits ASC, r.rep_id ASC;', solution:'SELECT r.rep_id, r.rep_name, COUNT(v.visit_id) AS verified_visits FROM field_reps r LEFT JOIN clinic_visits v ON r.rep_id = v.rep_id AND v.gps_verified = 1 GROUP BY r.rep_id, r.rep_name ORDER BY verified_visits ASC, r.rep_id ASC;', hints:['COUNT(v.visit_id) returns 0 for unmatched reps (COUNT(*) would return 1!).','Keep AND v.gps_verified = 1 in the ON clause.','SELECT r.rep_id, r.rep_name, COUNT(v.visit_id) AS verified_visits FROM field_reps r LEFT JOIN clinic_visits v ON r.rep_id = v.rep_id AND v.gps_verified = 1 GROUP BY r.rep_id, r.rep_name ORDER BY verified_visits ASC, r.rep_id ASC;'], orderSensitive:true },
+      { id:'6.3', title:'3-Table JOIN — Even Pay Attribution', tables:['leads','clinics','field_reps'], goal:'Join <code>leads l</code> → <code>clinics c</code> → <code>field_reps r</code> (on <code>c.assigned_cam_id = r.rep_id</code>) where <code>c.is_even_pay = 1</code>. Return <code>c.clinic_name</code>, <code>r.rep_name AS cam_name</code>, and <code>COUNT(l.lead_id) AS lead_count</code>, ordered by <code>lead_count DESC</code>.', bridge:'Chaining two XLOOKUPs then building a Pivot Table.', dialect:'Standard ANSI SQL.', starter:'SELECT c.clinic_name, r.rep_name AS cam_name, COUNT(l.lead_id) AS lead_count\nFROM leads l\nJOIN clinics c ON l.clinic_id = c.clinic_id\nJOIN field_reps r ON c.assigned_cam_id = r.rep_id\nWHERE c.is_even_pay = 1\nGROUP BY c.clinic_name, r.rep_name\nORDER BY lead_count DESC;', solution:'SELECT c.clinic_name, r.rep_name AS cam_name, COUNT(l.lead_id) AS lead_count FROM leads l JOIN clinics c ON l.clinic_id = c.clinic_id JOIN field_reps r ON c.assigned_cam_id = r.rep_id WHERE c.is_even_pay = 1 GROUP BY c.clinic_name, r.rep_name ORDER BY lead_count DESC;', hints:['Link leads.clinic_id = clinics.clinic_id, then clinics.assigned_cam_id = field_reps.rep_id.','Filter WHERE c.is_even_pay = 1.','SELECT c.clinic_name, r.rep_name AS cam_name, COUNT(l.lead_id) AS lead_count FROM leads l JOIN clinics c ON l.clinic_id = c.clinic_id JOIN field_reps r ON c.assigned_cam_id = r.rep_id WHERE c.is_even_pay = 1 GROUP BY c.clinic_name, r.rep_name ORDER BY lead_count DESC;'], orderSensitive:true },
+      { id:'6.4', title:'Anti-Join — Clinics With Zero Leads', tables:['clinics','leads'], goal:'Find clinics that have generated ZERO leads: return <code>c.clinic_id</code>, <code>c.clinic_name</code>, and <code>c.city</code> using <code>LEFT JOIN leads l ... WHERE l.lead_id IS NULL</code>.', bridge:'Filtering XLOOKUP errors (#N/A) to find missing items.', dialect:'Standard anti-join pattern across all SQL dialects.', starter:'SELECT c.clinic_id, c.clinic_name, c.city\nFROM clinics c\nLEFT JOIN leads l ON c.clinic_id = l.clinic_id\nWHERE l.lead_id IS NULL;', solution:'SELECT c.clinic_id, c.clinic_name, c.city FROM clinics c LEFT JOIN leads l ON c.clinic_id = l.clinic_id WHERE l.lead_id IS NULL;', hints:['After LEFT JOIN, unmatched rows have NULL on the right side.','Add WHERE l.lead_id IS NULL.','SELECT c.clinic_id, c.clinic_name, c.city FROM clinics c LEFT JOIN leads l ON c.clinic_id = l.clinic_id WHERE l.lead_id IS NULL;'], orderSensitive:false },
+    ]
+  },
+  {
+    id:'m7', title:'Module 7: Business Logic & Date Math', difficulty:'Intermediate', pill:'pill-intermediate',
+    concept:'<code>CASE WHEN</code> handles multi-branch business rules. In SQLite, subtract two ISO dates using <code>julianday(end) - julianday(start)</code>.',
+    challenges:[
+      { id:'7.1', title:'Lead Priority Bucketing (CASE WHEN)', tables:['leads'], goal:'From <code>leads</code>, return <code>lead_id</code>, <code>is_good_lead</code>, <code>priority_tier</code>, and <code>lead_label</code>: <code>\'SQL - High\'</code> if <code>is_good_lead = 1 AND priority_tier = \'P0\'</code>, <code>\'SQL - Medium\'</code> if <code>is_good_lead = 1</code>, else <code>\'MQL / Drop\'</code>.', bridge:'Nested <code>=IFS()</code> formula in Google Sheets.', dialect:'CASE WHEN ... END is universal across SQL dialects.', starter:"SELECT lead_id, is_good_lead, priority_tier,\n       CASE\n         WHEN is_good_lead = 1 AND priority_tier = 'P0' THEN 'SQL - High'\n         WHEN is_good_lead = 1 THEN 'SQL - Medium'\n         ELSE 'MQL / Drop'\n       END AS lead_label\nFROM leads;", solution:"SELECT lead_id, is_good_lead, priority_tier, CASE WHEN is_good_lead = 1 AND priority_tier = 'P0' THEN 'SQL - High' WHEN is_good_lead = 1 THEN 'SQL - Medium' ELSE 'MQL / Drop' END AS lead_label FROM leads;", hints:['Put the most specific condition (is_good_lead = 1 AND P0) first.','End every CASE block with END AS alias.',"SELECT lead_id, is_good_lead, priority_tier, CASE WHEN is_good_lead = 1 AND priority_tier = 'P0' THEN 'SQL - High' WHEN is_good_lead = 1 THEN 'SQL - Medium' ELSE 'MQL / Drop' END AS lead_label FROM leads;"], orderSensitive:false },
+      { id:'7.2', title:'Sales Cycle Days (julianday)', tables:['sf_pipeline'], goal:'From <code>sf_pipeline</code> for <code>stage = \'Closed Won\'</code> and <code>close_date IS NOT NULL</code>, return <code>lead_source</code> and <code>avg_cycle_days</code> (rounded to 1 decimal) using <code>julianday(close_date) - julianday(created_date)</code>, ordered by <code>avg_cycle_days ASC</code>.', bridge:'<code>=AVERAGEIFS(close_date - created_date, stage, "Closed Won")</code>.', dialect:'SQLite: julianday(b)-julianday(a). Postgres: b::date - a::date. BigQuery: DATE_DIFF(b,a,DAY).', starter:"SELECT lead_source,\n       ROUND(AVG(julianday(close_date) - julianday(created_date)), 1) AS avg_cycle_days\nFROM sf_pipeline\nWHERE stage = 'Closed Won' AND close_date IS NOT NULL\nGROUP BY lead_source\nORDER BY avg_cycle_days ASC;", solution:"SELECT lead_source, ROUND(AVG(julianday(close_date) - julianday(created_date)), 1) AS avg_cycle_days FROM sf_pipeline WHERE stage = 'Closed Won' AND close_date IS NOT NULL GROUP BY lead_source ORDER BY avg_cycle_days ASC;", hints:['Subtract julianday(created_date) from julianday(close_date).','Round AVG to 1 decimal.',"SELECT lead_source, ROUND(AVG(julianday(close_date) - julianday(created_date)), 1) AS avg_cycle_days FROM sf_pipeline WHERE stage = 'Closed Won' AND close_date IS NOT NULL GROUP BY lead_source ORDER BY avg_cycle_days ASC;"], orderSensitive:true },
+      { id:'7.3', title:'Rep Performance Tiering', tables:['daily_rep_activity'], goal:'From <code>daily_rep_activity</code>, group by <code>rep_id</code> returning <code>total_calls</code> (<code>SUM(calls_made)</code>) and <code>tier</code>: <code>\'Exceeded\'</code> (&gt;= 250), <code>\'On Track\'</code> (&gt;= 120), else <code>\'Needs Attention\'</code>. Order by <code>total_calls DESC, rep_id ASC</code>.', bridge:'Applying IFS() on top of a SUMIFS summary table.', dialect:'Standard ANSI SQL.', starter:"SELECT rep_id, SUM(calls_made) AS total_calls,\n       CASE\n         WHEN SUM(calls_made) >= 250 THEN 'Exceeded'\n         WHEN SUM(calls_made) >= 120 THEN 'On Track'\n         ELSE 'Needs Attention'\n       END AS tier\nFROM daily_rep_activity\nGROUP BY rep_id\nORDER BY total_calls DESC, rep_id ASC;", solution:"SELECT rep_id, SUM(calls_made) AS total_calls, CASE WHEN SUM(calls_made) >= 250 THEN 'Exceeded' WHEN SUM(calls_made) >= 120 THEN 'On Track' ELSE 'Needs Attention' END AS tier FROM daily_rep_activity GROUP BY rep_id ORDER BY total_calls DESC, rep_id ASC;", hints:['Use SUM(calls_made) inside the CASE WHEN thresholds.','Order by total_calls DESC, rep_id ASC.',"SELECT rep_id, SUM(calls_made) AS total_calls, CASE WHEN SUM(calls_made) >= 250 THEN 'Exceeded' WHEN SUM(calls_made) >= 120 THEN 'On Track' ELSE 'Needs Attention' END AS tier FROM daily_rep_activity GROUP BY rep_id ORDER BY total_calls DESC, rep_id ASC;"], orderSensitive:true },
+    ]
+  },
+  {
+    id:'m8', title:'Module 8: Subqueries, CTEs & Duplicates', difficulty:'Advanced', pill:'pill-advanced',
+    concept:'Common Table Expressions (<code>WITH cte AS (...)</code>) turn multi-tab spreadsheets into readable, step-by-step SQL pipelines—perfect for funnel audits and duplicate detection.',
+    challenges:[
+      { id:'8.1', title:'Subquery Filter — Above Average Deals', tables:['sf_pipeline'], goal:'Return <code>opp_id</code>, <code>rep_name</code>, and <code>deal_value_inr</code> for <code>\'Closed Won\'</code> deals in <code>sf_pipeline</code> strictly above the average <code>\'Closed Won\'</code> deal value, ordered by <code>deal_value_inr DESC</code>.', bridge:'Filtering rows greater than an AVERAGEIFS() KPI cell.', dialect:'Scalar subquery works in every SQL dialect.', starter:"SELECT opp_id, rep_name, deal_value_inr\nFROM sf_pipeline\nWHERE stage = 'Closed Won'\n  AND deal_value_inr > (SELECT AVG(deal_value_inr) FROM sf_pipeline WHERE stage = 'Closed Won')\nORDER BY deal_value_inr DESC;", solution:"SELECT opp_id, rep_name, deal_value_inr FROM sf_pipeline WHERE stage = 'Closed Won' AND deal_value_inr > (SELECT AVG(deal_value_inr) FROM sf_pipeline WHERE stage = 'Closed Won') ORDER BY deal_value_inr DESC;", hints:['Compute the average inside parentheses right after >.','Filter stage = Closed Won both outside and inside the subquery.',"SELECT opp_id, rep_name, deal_value_inr FROM sf_pipeline WHERE stage = 'Closed Won' AND deal_value_inr > (SELECT AVG(deal_value_inr) FROM sf_pipeline WHERE stage = 'Closed Won') ORDER BY deal_value_inr DESC;"], orderSensitive:true },
+      { id:'8.2', title:'CTE Funnel Drop-Off', tables:['leads'], goal:'Using a CTE <code>f</code> on <code>leads</code>, return one row with <code>total_leads</code>, <code>good_leads</code>, <code>hv_scheduled</code>, <code>hv_completed</code>, <code>converted</code>, and <code>conv_pct</code> (converted ÷ total_leads × 100.0 rounded to 1 decimal).', bridge:'Building a clean multi-stage executive funnel table.', dialect:'CTEs work identically in SQLite, Postgres, MySQL 8+, BigQuery, Snowflake.', starter:"WITH f AS (\n  SELECT COUNT(*) AS total_leads,\n         SUM(is_good_lead) AS good_leads,\n         COUNT(hv_scheduled_date) AS hv_scheduled,\n         SUM(hv_completed) AS hv_completed,\n         SUM(CASE WHEN lead_status = 'Converted' THEN 1 ELSE 0 END) AS converted\n  FROM leads\n)\nSELECT total_leads, good_leads, hv_scheduled, hv_completed, converted,\n       ROUND(100.0 * converted / NULLIF(total_leads, 0), 1) AS conv_pct\nFROM f;", solution:"WITH f AS (SELECT COUNT(*) AS total_leads, SUM(is_good_lead) AS good_leads, COUNT(hv_scheduled_date) AS hv_scheduled, SUM(hv_completed) AS hv_completed, SUM(CASE WHEN lead_status = 'Converted' THEN 1 ELSE 0 END) AS converted FROM leads) SELECT total_leads, good_leads, hv_scheduled, hv_completed, converted, ROUND(100.0 * converted / NULLIF(total_leads, 0), 1) AS conv_pct FROM f;", hints:['Put stage counts inside WITH f AS (...).','Compute conv_pct cleanly in the outer SELECT.',"WITH f AS (SELECT COUNT(*) AS total_leads, SUM(is_good_lead) AS good_leads, COUNT(hv_scheduled_date) AS hv_scheduled, SUM(hv_completed) AS hv_completed, SUM(CASE WHEN lead_status = 'Converted' THEN 1 ELSE 0 END) AS converted FROM leads) SELECT total_leads, good_leads, hv_scheduled, hv_completed, converted, ROUND(100.0 * converted / NULLIF(total_leads, 0), 1) AS conv_pct FROM f;"], orderSensitive:false },
+      { id:'8.3', title:'Hospital Camp Duplicate Detection', tables:['camp_bookings'], goal:'Find duplicate rows in <code>camp_bookings</code> sharing the same <code>(camp_date, campus, patient_phone_hash, coupon_code)</code>. Return those 4 columns plus <code>dup_count</code> (<code>COUNT(*)</code>) where <code>HAVING COUNT(*) &gt; 1</code>.', bridge:'Conditional formatting "Highlight Duplicate Values".', dialect:'Standard SQL duplicate audit pattern.', starter:'SELECT camp_date, campus, patient_phone_hash, coupon_code, COUNT(*) AS dup_count\nFROM camp_bookings\nGROUP BY camp_date, campus, patient_phone_hash, coupon_code\nHAVING COUNT(*) > 1;', solution:'SELECT camp_date, campus, patient_phone_hash, coupon_code, COUNT(*) AS dup_count FROM camp_bookings GROUP BY camp_date, campus, patient_phone_hash, coupon_code HAVING COUNT(*) > 1;', hints:['Group by all 4 uniqueness columns.','Filter HAVING COUNT(*) > 1.','SELECT camp_date, campus, patient_phone_hash, coupon_code, COUNT(*) AS dup_count FROM camp_bookings GROUP BY camp_date, campus, patient_phone_hash, coupon_code HAVING COUNT(*) > 1;'], orderSensitive:false },
+    ]
+  },
+  {
+    id:'m9', title:'Module 9: Window Functions', difficulty:'Advanced', pill:'pill-advanced',
+    concept:'Window functions (<code>OVER (...)</code>) compute rankings, running totals, and period-over-period lags <em>without collapsing rows</em>. Always filter window results inside an outer query or CTE.',
+    challenges:[
+      { id:'9.1', title:'Deduplicate camp_bookings (ROW_NUMBER)', tables:['camp_bookings'], goal:'Use <code>ROW_NUMBER() OVER (PARTITION BY camp_date, campus, patient_phone_hash, coupon_code ORDER BY booked_at DESC)</code> in a CTE to keep the latest row (<code>rn = 1</code>) and return <code>COUNT(*) AS clean_bookings</code>.', bridge:'Data → Remove Duplicates (deterministic latest record).', dialect:'BigQuery/Snowflake support QUALIFY rn = 1; SQLite/Postgres use a CTE.', starter:'WITH ranked AS (\n  SELECT *,\n         ROW_NUMBER() OVER (\n           PARTITION BY camp_date, campus, patient_phone_hash, coupon_code\n           ORDER BY booked_at DESC\n         ) AS rn\n  FROM camp_bookings\n)\nSELECT COUNT(*) AS clean_bookings FROM ranked WHERE rn = 1;', solution:'WITH ranked AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY camp_date, campus, patient_phone_hash, coupon_code ORDER BY booked_at DESC) AS rn FROM camp_bookings) SELECT COUNT(*) AS clean_bookings FROM ranked WHERE rn = 1;', hints:['PARTITION BY defines the duplicate key.','Filter WHERE rn = 1 in the outer SELECT.','WITH ranked AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY camp_date, campus, patient_phone_hash, coupon_code ORDER BY booked_at DESC) AS rn FROM camp_bookings) SELECT COUNT(*) AS clean_bookings FROM ranked WHERE rn = 1;'], orderSensitive:false },
+      { id:'9.2', title:'Top 2 Reps per City by Verified Visits', tables:['field_reps','clinic_visits'], goal:'Rank reps within each city by verified clinic visits using <code>DENSE_RANK() OVER (PARTITION BY city ORDER BY verified_visits DESC)</code>. Return <code>city</code>, <code>rep_name</code>, <code>verified_visits</code>, <code>city_rank</code> where <code>city_rank &lt;= 2</code>, ordered by <code>city ASC, city_rank ASC, rep_name ASC</code>.', bridge:'Top-2 leaderboard per city tab.', dialect:'Standard ANSI window function.', starter:'WITH v AS (\n  SELECT r.city, r.rep_name, COUNT(cv.visit_id) AS verified_visits\n  FROM field_reps r\n  LEFT JOIN clinic_visits cv ON r.rep_id = cv.rep_id AND cv.gps_verified = 1\n  GROUP BY r.city, r.rep_name\n),\nrk AS (\n  SELECT city, rep_name, verified_visits,\n         DENSE_RANK() OVER (PARTITION BY city ORDER BY verified_visits DESC) AS city_rank\n  FROM v\n)\nSELECT city, rep_name, verified_visits, city_rank\nFROM rk WHERE city_rank <= 2\nORDER BY city ASC, city_rank ASC, rep_name ASC;', solution:'WITH v AS (SELECT r.city, r.rep_name, COUNT(cv.visit_id) AS verified_visits FROM field_reps r LEFT JOIN clinic_visits cv ON r.rep_id = cv.rep_id AND cv.gps_verified = 1 GROUP BY r.city, r.rep_name), rk AS (SELECT city, rep_name, verified_visits, DENSE_RANK() OVER (PARTITION BY city ORDER BY verified_visits DESC) AS city_rank FROM v) SELECT city, rep_name, verified_visits, city_rank FROM rk WHERE city_rank <= 2 ORDER BY city ASC, city_rank ASC, rep_name ASC;', hints:['First aggregate verified visits in CTE v.','Then rank per city in CTE rk and filter <= 2.','WITH v AS (SELECT r.city, r.rep_name, COUNT(cv.visit_id) AS verified_visits FROM field_reps r LEFT JOIN clinic_visits cv ON r.rep_id = cv.rep_id AND cv.gps_verified = 1 GROUP BY r.city, r.rep_name), rk AS (SELECT city, rep_name, verified_visits, DENSE_RANK() OVER (PARTITION BY city ORDER BY verified_visits DESC) AS city_rank FROM v) SELECT city, rep_name, verified_visits, city_rank FROM rk WHERE city_rank <= 2 ORDER BY city ASC, city_rank ASC, rep_name ASC;'], orderSensitive:true },
+      { id:'9.3', title:'Monthly OPD Trend & MoM Growth (LAG)', tables:['camp_bookings'], goal:'Aggregate <code>camp_bookings</code> by <code>strftime(\'%Y-%m\', camp_date) AS ym</code> returning <code>opd_completed</code> count (<code>SUM(opd_completed)</code>), <code>running_total</code> (<code>SUM(...) OVER (ORDER BY ym)</code>), <code>prev_month</code> (<code>LAG(..., 1) OVER (ORDER BY ym)</code>), and <code>mom_growth_pct</code> rounded to 1 decimal.', bridge:'Month-over-month % growth + running YTD column.', dialect:'SQLite uses strftime(\'%Y-%m\', dt); Postgres/BigQuery use DATE_TRUNC(\'month\', dt).', starter:"WITH m AS (\n  SELECT strftime('%Y-%m', camp_date) AS ym, SUM(opd_completed) AS opd_done\n  FROM camp_bookings\n  GROUP BY ym\n)\nSELECT ym, opd_done,\n       SUM(opd_done) OVER (ORDER BY ym) AS running_total,\n       LAG(opd_done, 1) OVER (ORDER BY ym) AS prev_month,\n       ROUND(100.0 * (opd_done - LAG(opd_done, 1) OVER (ORDER BY ym)) / NULLIF(LAG(opd_done, 1) OVER (ORDER BY ym), 0), 1) AS mom_growth_pct\nFROM m\nORDER BY ym ASC;", solution:"WITH m AS (SELECT strftime('%Y-%m', camp_date) AS ym, SUM(opd_completed) AS opd_done FROM camp_bookings GROUP BY ym) SELECT ym, opd_done, SUM(opd_done) OVER (ORDER BY ym) AS running_total, LAG(opd_done, 1) OVER (ORDER BY ym) AS prev_month, ROUND(100.0 * (opd_done - LAG(opd_done, 1) OVER (ORDER BY ym)) / NULLIF(LAG(opd_done, 1) OVER (ORDER BY ym), 0), 1) AS mom_growth_pct FROM m ORDER BY ym ASC;", hints:['First month naturally returns NULL for prev_month and mom_growth_pct.','Use NULLIF around LAG(...) to avoid division by zero.',"WITH m AS (SELECT strftime('%Y-%m', camp_date) AS ym, SUM(opd_completed) AS opd_done FROM camp_bookings GROUP BY ym) SELECT ym, opd_done, SUM(opd_done) OVER (ORDER BY ym) AS running_total, LAG(opd_done, 1) OVER (ORDER BY ym) AS prev_month, ROUND(100.0 * (opd_done - LAG(opd_done, 1) OVER (ORDER BY ym)) / NULLIF(LAG(opd_done, 1) OVER (ORDER BY ym), 0), 1) AS mom_growth_pct FROM m ORDER BY ym ASC;"], orderSensitive:true },
+    ]
+  },
+  {
+    id:'m10', title:'Module 10: Interview Capstone', difficulty:'Interview', pill:'pill-interview',
+    concept:'Combine CTEs, anti-fan-out pre-aggregation, safe division, and executive formatting on two realistic Revenue Ops & Support Ops interview case studies.',
+    challenges:[
+      { id:'10.1', title:'Full-Channel Payroll & TA Audit', tables:['field_reps','daily_rep_activity','clinic_visits'], goal:'Pre-aggregate <code>daily_rep_activity</code> (<code>days_present</code> where <code>attendance_status = \'Present\'</code>, <code>total_calls</code>) and <code>clinic_visits</code> (<code>claimed_ta</code>, <code>verified_ta</code>) in two separate CTEs, LEFT JOIN both to <code>field_reps</code>, and add <code>payout_status</code> (<code>\'Clear\'</code> if <code>verified_ta = claimed_ta</code> else <code>\'Audit Flag\'</code>). Return <code>rep_id</code>, <code>rep_name</code>, <code>days_present</code>, <code>total_calls</code>, <code>claimed_ta</code>, <code>verified_ta</code>, <code>payout_status</code> ordered by <code>rep_id ASC</code>.', bridge:'Full payroll reconciliation sheet without XLOOKUP fan-out!', dialect:'Pre-aggregating each child table avoids double-counting.', starter:"WITH act AS (\n  SELECT rep_id,\n         SUM(CASE WHEN attendance_status = 'Present' THEN 1 ELSE 0 END) AS days_present,\n         SUM(calls_made) AS total_calls\n  FROM daily_rep_activity GROUP BY rep_id\n),\nvis AS (\n  SELECT rep_id, SUM(claimed_ta_inr) AS claimed_ta, SUM(approved_ta_inr) AS verified_ta\n  FROM clinic_visits GROUP BY rep_id\n)\nSELECT r.rep_id, r.rep_name,\n       COALESCE(act.days_present, 0) AS days_present,\n       COALESCE(act.total_calls, 0) AS total_calls,\n       COALESCE(vis.claimed_ta, 0) AS claimed_ta,\n       COALESCE(vis.verified_ta, 0) AS verified_ta,\n       CASE WHEN COALESCE(vis.verified_ta, 0) = COALESCE(vis.claimed_ta, 0) THEN 'Clear' ELSE 'Audit Flag' END AS payout_status\nFROM field_reps r\nLEFT JOIN act ON r.rep_id = act.rep_id\nLEFT JOIN vis ON r.rep_id = vis.rep_id\nORDER BY r.rep_id ASC;", solution:"WITH act AS (SELECT rep_id, SUM(CASE WHEN attendance_status = 'Present' THEN 1 ELSE 0 END) AS days_present, SUM(calls_made) AS total_calls FROM daily_rep_activity GROUP BY rep_id), vis AS (SELECT rep_id, SUM(claimed_ta_inr) AS claimed_ta, SUM(approved_ta_inr) AS verified_ta FROM clinic_visits GROUP BY rep_id) SELECT r.rep_id, r.rep_name, COALESCE(act.days_present, 0) AS days_present, COALESCE(act.total_calls, 0) AS total_calls, COALESCE(vis.claimed_ta, 0) AS claimed_ta, COALESCE(vis.verified_ta, 0) AS verified_ta, CASE WHEN COALESCE(vis.verified_ta, 0) = COALESCE(vis.claimed_ta, 0) THEN 'Clear' ELSE 'Audit Flag' END AS payout_status FROM field_reps r LEFT JOIN act ON r.rep_id = act.rep_id LEFT JOIN vis ON r.rep_id = vis.rep_id ORDER BY r.rep_id ASC;", hints:['Use COALESCE(..., 0) on every LEFT JOINed metric.','Compare verified_ta vs claimed_ta inside CASE WHEN.',"WITH act AS (SELECT rep_id, SUM(CASE WHEN attendance_status = 'Present' THEN 1 ELSE 0 END) AS days_present, SUM(calls_made) AS total_calls FROM daily_rep_activity GROUP BY rep_id), vis AS (SELECT rep_id, SUM(claimed_ta_inr) AS claimed_ta, SUM(approved_ta_inr) AS verified_ta FROM clinic_visits GROUP BY rep_id) SELECT r.rep_id, r.rep_name, COALESCE(act.days_present, 0) AS days_present, COALESCE(act.total_calls, 0) AS total_calls, COALESCE(vis.claimed_ta, 0) AS claimed_ta, COALESCE(vis.verified_ta, 0) AS verified_ta, CASE WHEN COALESCE(vis.verified_ta, 0) = COALESCE(vis.claimed_ta, 0) THEN 'Clear' ELSE 'Audit Flag' END AS payout_status FROM field_reps r LEFT JOIN act ON r.rep_id = act.rep_id LEFT JOIN vis ON r.rep_id = vis.rep_id ORDER BY r.rep_id ASC;"], orderSensitive:true },
+      { id:'10.2', title:'Multi-Region Support Ops Drill-Down', tables:['support_tickets'], goal:'Group <code>support_tickets</code> by <code>region</code> and <code>channel</code> returning <code>total_tickets</code>, <code>fcr_pct</code> (rounded to 1 decimal), <code>avg_aht_mins</code> (<code>handle_time_sec / 60.0</code>, rounded to 1 decimal), and <code>avg_csat</code> (rounded to 2 decimals). Order by <code>region ASC, fcr_pct DESC</code>.', bridge:'Executive daily regional SLA review table.', dialect:'Standard ANSI SQL.', starter:'SELECT region, channel,\n       COUNT(*) AS total_tickets,\n       ROUND(100.0 * SUM(first_contact_resolved) / COUNT(*), 1) AS fcr_pct,\n       ROUND(AVG(handle_time_sec / 60.0), 1) AS avg_aht_mins,\n       ROUND(AVG(csat_score), 2) AS avg_csat\nFROM support_tickets\nGROUP BY region, channel\nORDER BY region ASC, fcr_pct DESC;', solution:'SELECT region, channel, COUNT(*) AS total_tickets, ROUND(100.0 * SUM(first_contact_resolved) / COUNT(*), 1) AS fcr_pct, ROUND(AVG(handle_time_sec / 60.0), 1) AS avg_aht_mins, ROUND(AVG(csat_score), 2) AS avg_csat FROM support_tickets GROUP BY region, channel ORDER BY region ASC, fcr_pct DESC;', hints:['Divide handle_time_sec by 60.0 (not 60) to convert to decimal minutes.','Group by both region and channel.','SELECT region, channel, COUNT(*) AS total_tickets, ROUND(100.0 * SUM(first_contact_resolved) / COUNT(*), 1) AS fcr_pct, ROUND(AVG(handle_time_sec / 60.0), 1) AS avg_aht_mins, ROUND(AVG(csat_score), 2) AS avg_csat FROM support_tickets GROUP BY region, channel ORDER BY region ASC, fcr_pct DESC;'], orderSensitive:true },
+    ]
+  },
+];
+
+const ALL_CHALLENGES = MODULES.flatMap((m, mi) => m.challenges.map((c, ci) => ({ ...c, mi, ci, mod: m })));
+
+const CHEAT_DATA = [
+  ['Filter rows (AutoFilter)', "WHERE status = 'Active' AND amount > 1000", 'Runs BEFORE grouping.'],
+  ['UNIQUE(range)', 'SELECT DISTINCT col FROM tbl', 'Removes duplicate rows in output.'],
+  ['COUNTIFS()', 'COUNT(*) ... GROUP BY dim', 'Conditional row count per group.'],
+  ['SUMIFS()', 'SUM(CASE WHEN cond THEN val ELSE 0 END)', 'Conditional sum across any rule.'],
+  ['XLOOKUP / INDEX-MATCH', 'LEFT JOIN other_tbl ON a.id = b.id', 'Brings matching columns without breaking rows.'],
+  ['IF() / IFS()', 'CASE WHEN cond THEN a ELSE b END', 'Order conditions most specific first.'],
+  ['IFERROR(a/b, 0)', 'COALESCE(1.0 * a / NULLIF(b, 0), 0)', 'Prevents divide-by-zero & integer truncation.'],
+  ['TRIM(UPPER(text))', 'TRIM(UPPER(col))', 'Cleans messy CRM text values.'],
+  ['Remove Duplicates', 'ROW_NUMBER() OVER (PARTITION BY ... ORDER BY ...) = 1', 'Deterministic deduplication in a CTE.'],
+  ['Pivot Table', 'GROUP BY dim_col', 'Aggregates raw rows into summary KPIs.'],
+  ['Date difference (B2 - A2)', 'julianday(end_dt) - julianday(start_dt)', 'SQLite syntax; Postgres uses b::date - a::date.'],
+];
+
+const EXEC_STEPS = [
+  { key:'1. FROM / JOIN', desc:'Loads source tables and joins them together on your ON conditions.' },
+  { key:'2. WHERE', desc:'Filters individual rows BEFORE grouping. SELECT aliases do not exist yet—which is why you cannot use an alias or SUM() here!' },
+  { key:'3. GROUP BY', desc:'Collapses rows into summary buckets (identical to Pivot Table Rows).' },
+  { key:'4. HAVING', desc:'Filters grouped buckets AFTER aggregation (e.g., HAVING COUNT(*) >= 10).' },
+  { key:'5. SELECT', desc:'Computes expressions, aliases, CASE WHEN, and Window Functions (OVER ...).' },
+  { key:'6. DISTINCT', desc:'Removes duplicate rows from the computed output table.' },
+  { key:'7. ORDER BY', desc:'Sorts the final output (SELECT aliases ARE allowed here!).' },
+  { key:'8. LIMIT', desc:'Caps the final number of rows returned to the screen.' },
+];
+
+const PG_STARTERS = [
+  `SELECT 'field_reps' AS tbl, COUNT(*) AS rows FROM field_reps\nUNION ALL SELECT 'clinics', COUNT(*) FROM clinics\nUNION ALL SELECT 'leads', COUNT(*) FROM leads\nUNION ALL SELECT 'clinic_visits', COUNT(*) FROM clinic_visits\nUNION ALL SELECT 'daily_rep_activity', COUNT(*) FROM daily_rep_activity\nUNION ALL SELECT 'camp_bookings', COUNT(*) FROM camp_bookings\nUNION ALL SELECT 'sf_pipeline', COUNT(*) FROM sf_pipeline\nUNION ALL SELECT 'support_tickets', COUNT(*) FROM support_tickets;`,
+  `SELECT camp_date, campus, patient_phone_hash, coupon_code, COUNT(*) AS dup_count\nFROM camp_bookings\nGROUP BY camp_date, campus, patient_phone_hash, coupon_code\nHAVING COUNT(*) > 1;`,
+  `SELECT lead_id, created_date, city, source_channel, lead_status\nFROM leads\nWHERE rep_id IS NULL\nORDER BY created_date DESC;`,
+  `SELECT opp_id, rep_name, stage, deal_value_inr\nFROM sf_pipeline\nWHERE deal_value_inr IS NOT NULL\nORDER BY deal_value_inr DESC\nLIMIT 5;`,
+  `SELECT TRIM(UPPER(city)) AS city, COUNT(*) AS leads, SUM(hv_completed) AS completed_hvs\nFROM leads\nGROUP BY TRIM(UPPER(city))\nORDER BY leads DESC;`
+];
+
+// ============================================================================
+// 4. APPLICATION STATE
+// ============================================================================
+let SQL = null;
+let db = null;
+let state = {
+  mi: 0,
+  ci: 0,
+  filter: 'all',
+  hintStep: 0,
+  conceptOpen: false,
+  rtab: 'table',
+  lastRes: null,
+  lastErr: null,
+  lastDiff: null,
+  pgLastRes: null,
+  activeSchema: 'field_reps',
+  execIdx: 0
+};
+let solved = safeStorage.get('revops_sql_solved_v2', {});
+let drafts = safeStorage.get('revops_sql_drafts_v2', {});
+let pgHistory = safeStorage.get('revops_sql_pg_hist_v2', []);
+
+// ============================================================================
+// 5. INITIALIZATION
+// ============================================================================
+async function initApp() {
+  document.getElementById('loadingOverlay').classList.remove('hidden');
+  document.getElementById('loadingCard').style.display = 'block';
+  document.getElementById('errorCard').style.display = 'none';
+  try {
+    if (typeof initSqlJs === 'undefined') throw new Error('sql-wasm.js failed to load from cdnjs.cloudflare.com.');
+    SQL = await initSqlJs({ locateFile: f => 'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.12.0/' + f });
+    db = new SQL.Database();
+    db.run(SEED_SQL);
+    document.getElementById('loadingOverlay').classList.add('hidden');
+    loadChallenge(0, 0);
+    renderSchemaList();
+    renderSchemaDetail('field_reps');
+    renderExecOrder(0);
+    renderCheatSheet();
+    renderPgHistory();
+    updateProgress();
+  } catch (err) {
+    console.error(err);
+    document.getElementById('loadingCard').style.display = 'none';
+    document.getElementById('errorCard').style.display = 'block';
+    document.getElementById('errorMsg').textContent = err.message || 'Could not initialize SQLite WASM engine.';
+  }
+}
+
+function resetDatabase() {
+  if (!SQL) return;
+  db = new SQL.Database();
+  db.run(SEED_SQL);
+  toast('Practice database reset to clean initial state.');
+}
+
+// ============================================================================
+// 6. PROGRESS, SIDEBAR & NAVIGATION
+// ============================================================================
+function updateProgress() {
+  const count = ALL_CHALLENGES.filter(c => solved[c.id]).length;
+  const total = ALL_CHALLENGES.length;
+  const pct = Math.round((count / total) * 100);
+  document.getElementById('progressText').innerHTML = `<strong>${count} / ${total}</strong> Solved`;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('sidebarStats').textContent = `${count} / ${total}`;
+  const rank = count >= 30 ? 'Interview Ready' : count >= 20 ? 'RevOps Pro' : count >= 12 ? 'Analyst' : count >= 5 ? 'Foundations' : 'Starter';
+  document.getElementById('rankBadge').textContent = rank;
+}
+
+function setSidebarFilter(f) {
+  state.filter = f;
+  document.querySelectorAll('.filter-pill').forEach(b => b.classList.toggle('active', b.dataset.filter === f));
+  renderSidebar();
+}
+
+function renderSidebar() {
+  const el = document.getElementById('moduleList');
+  let html = '';
+  MODULES.forEach((mod, mi) => {
+    const modSolved = mod.challenges.filter(c => solved[c.id]).length;
+    const visibleCh = mod.challenges.map((c, ci) => ({ c, ci })).filter(({ c }) => {
+      if (state.filter === 'solved') return !!solved[c.id];
+      if (state.filter === 'unsolved') return !solved[c.id];
+      return true;
+    });
+    if (!visibleCh.length && state.filter !== 'all') return;
+    const isActiveMod = mi === state.mi;
+    html += `
+      <div class="mod-card ${isActiveMod ? 'active' : ''}">
+        <button class="mod-btn" onclick="loadChallenge(${mi}, 0)">
+          <div style="min-width:0;">
+            <div class="mod-title">${mod.title}</div>
+            <div class="mod-meta"><span class="pill ${mod.pill}">${mod.difficulty}</span></div>
+          </div>
+          <span class="mod-count ${modSolved === mod.challenges.length ? 'done' : ''}">${modSolved}/${mod.challenges.length}</span>
+        </button>
+        ${isActiveMod ? `<div class="ch-list">${visibleCh.map(({ c, ci }) => {
+          const isCurr = ci === state.ci;
+          const isDone = !!solved[c.id];
+          return `<button class="ch-btn ${isCurr ? 'active' : ''}" onclick="loadChallenge(${mi}, ${ci})">
+            <span class="ch-dot ${isDone ? 'solved' : ''}">${isDone ? '✓' : (ci + 1)}</span>
+            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${c.id} ${c.title}</span>
+          </button>`;
+        }).join('')}</div>` : ''}
+      </div>`;
+  });
+  el.innerHTML = html || '<div style="padding:12px; font-size:12px; color:var(--text-soft); text-align:center;">No challenges match filter.</div>';
+}
+
+function loadChallenge(mi, ci) {
+  state.mi = mi;
+  state.ci = ci;
+  state.hintStep = 0;
+  state.lastErr = null;
+  state.lastDiff = null;
+  const mod = MODULES[mi];
+  const ch = mod.challenges[ci];
+
+  document.getElementById('conceptHeader').textContent = `📘 ${mod.title} — Concept`;
+  document.getElementById('conceptBody').innerHTML = mod.concept;
+  document.getElementById('chBadge').className = `pill ${mod.pill}`;
+  document.getElementById('chBadge').textContent = mod.difficulty;
+  document.getElementById('chIdLabel').textContent = ch.id;
+  document.getElementById('chTitle').textContent = ch.title;
+  document.getElementById('chSolvedPill').style.display = solved[ch.id] ? 'inline-flex' : 'none';
+  document.getElementById('chGoal').innerHTML = ch.goal;
+  document.getElementById('chBridge').innerHTML = ch.bridge;
+  document.getElementById('chDialect').innerHTML = ch.dialect;
+  document.getElementById('hintBtn').textContent = '💡 Hint (0/3)';
+  document.getElementById('hintBox').style.display = 'none';
+
+  // Schema chips
+  const chipsHtml = ch.tables.map(tName => {
+    const t = TABLES_META.find(x => x.name === tName);
+    if (!t) return '';
+    return `<button class="chip" onclick="insertToken('${t.name}')">${t.name}</button>` +
+      t.cols.map(c => `<button class="chip" onclick="insertToken('${c[0]}')">${c[0]}</button>`).join('');
+  }).join('');
+  document.getElementById('chChips').innerHTML = chipsHtml;
+
+  const ed = document.getElementById('sqlEditor');
+  ed.value = drafts[ch.id] !== undefined ? drafts[ch.id] : ch.starter;
+  syncGutter('sqlEditor', 'editorGutter');
+  renderSidebar();
+  switchResultTab('table');
+  document.getElementById('resultBody').innerHTML = '<div style="text-align:center; padding:22px; color:var(--text-soft); font-size:12.5px;">Click <strong>Run Query</strong> or <strong>Check Answer</strong> to test your SQL.</div>';
+  document.getElementById('resultMeta').textContent = 'Ready';
+  if (window.innerWidth <= 780) document.getElementById('learnSidebar').classList.remove('open');
+}
+
+function switchView(v) {
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('active', t.dataset.view === v));
+  document.querySelectorAll('.main-view').forEach(s => s.classList.toggle('active', s.id === 'view-' + v));
+}
+
+function toggleMobileSidebar() {
+  document.getElementById('learnSidebar').classList.toggle('open');
+}
+
+function toggleConcept() {
+  state.conceptOpen = !state.conceptOpen;
+  document.getElementById('conceptBody').style.display = state.conceptOpen ? 'block' : 'none';
+  document.getElementById('conceptArrow').textContent = state.conceptOpen ? '▲' : '▼';
+}
+
+function insertToken(tok) {
+  const ed = document.getElementById('sqlEditor');
+  const start = ed.selectionStart, end = ed.selectionEnd;
+  ed.value = ed.value.slice(0, start) + tok + ed.value.slice(end);
+  ed.selectionStart = ed.selectionEnd = start + tok.length;
+  ed.focus();
+  drafts[MODULES[state.mi].challenges[state.ci].id] = ed.value;
+  safeStorage.set('revops_sql_drafts_v2', drafts);
+  syncGutter('sqlEditor', 'editorGutter');
+}
+
+// ============================================================================
+// 7. SQL EXECUTION, AUTO-GRADER & ERROR TRANSLATOR
+// ============================================================================
+function translateError(msg) {
+  const m = msg.toLowerCase();
+  if (m.includes('no such column')) return 'Double-check column spelling using the clickable schema chips above.';
+  if (m.includes('no such table')) return 'That table does not exist. Open the "Schema & Data" tab to see all 8 table names.';
+  if (m.includes('ambiguous column')) return 'Two joined tables share this column name. Add a table alias prefix (e.g. <code>r.rep_id</code>).';
+  if (m.includes('misuse of aggregate')) return 'Aggregate functions like <code>SUM()</code> or <code>COUNT()</code> cannot go in <code>WHERE</code> — move them to <code>HAVING</code>.';
+  if (m.includes('no such function')) return 'That function is not built into SQLite. Check the Dialect Tip for the SQLite equivalent (e.g. <code>julianday</code>, <code>strftime</code>).';
+  if (m.includes('syntax error')) return 'Look for missing commas, unclosed parentheses/quotes, or a stray semicolon inside a CTE.';
+  return 'Check your SQL clauses and try running a simpler version first.';
+}
+
+function runChallengeQuery() {
+  const q = document.getElementById('sqlEditor').value.trim();
+  if (!q) return;
+  try {
+    const t0 = performance.now();
+    const res = db.exec(q);
+    const ms = (performance.now() - t0).toFixed(1);
+    state.lastErr = null;
+    state.lastRes = res[0] || { columns: [], values: [] };
+    document.getElementById('resultMeta').textContent = `${state.lastRes.values.length} rows × ${state.lastRes.columns.length} cols · ${ms} ms`;
+    switchResultTab('table');
+  } catch (err) {
+    state.lastErr = err.message;
+    document.getElementById('resultMeta').textContent = 'SQL Error';
+    switchResultTab('error');
+  }
+}
+
+function norm(v) {
+  if (v === null || v === undefined) return 'NULL';
+  if (typeof v === 'number') return Number.isInteger(v) ? String(v) : v.toFixed(2);
+  return String(v).trim();
+}
+
+function checkChallengeAnswer() {
+  const ch = MODULES[state.mi].challenges[state.ci];
+  const userQ = document.getElementById('sqlEditor').value.trim();
+  if (!userQ) return;
+  let userRes, refRes;
+  try {
+    const ur = db.exec(userQ);
+    userRes = ur[0] || { columns: [], values: [] };
+    state.lastRes = userRes;
+    state.lastErr = null;
+  } catch (err) {
+    state.lastErr = err.message;
+    switchResultTab('error');
+    return;
+  }
+  refRes = db.exec(ch.solution)[0];
+
+  const colMatch = userRes.columns.length === refRes.columns.length;
+  const rowMatch = userRes.values.length === refRes.values.length;
+  let valMatch = colMatch && rowMatch;
+
+  if (valMatch) {
+    const uRows = ch.orderSensitive ? userRes.values : [...userRes.values].sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+    const rRows = ch.orderSensitive ? refRes.values : [...refRes.values].sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+    for (let i = 0; i < rRows.length; i++) {
+      for (let j = 0; j < rRows[i].length; j++) {
+        const uv = uRows[i][j], rv = rRows[i][j];
+        if (typeof uv === 'number' && typeof rv === 'number') {
+          if (Math.abs(uv - rv) > 0.05) { valMatch = false; break; }
+        } else if (norm(uv) !== norm(rv)) {
+          valMatch = false; break;
+        }
+      }
+      if (!valMatch) break;
+    }
+  }
+
+  if (valMatch) {
+    solved[ch.id] = true;
+    safeStorage.set('revops_sql_solved_v2', solved);
+    updateProgress();
+    renderSidebar();
+    document.getElementById('chSolvedPill').style.display = 'inline-flex';
+    state.lastDiff = { pass: true, userRes, refRes };
+    toast(`Solved ${ch.id}: ${ch.title}! 🎉`);
+  } else {
+    state.lastDiff = { pass: false, colMatch, rowMatch, userRes, refRes };
+  }
+  switchResultTab('diff');
+}
+
+function switchResultTab(tab) {
+  state.rtab = tab;
+  document.querySelectorAll('.r-tab').forEach(b => b.classList.toggle('active', b.dataset.rtab === tab));
+  const body = document.getElementById('resultBody');
+  if (tab === 'table') {
+    body.innerHTML = state.lastRes ? renderTableHtml(state.lastRes.columns, state.lastRes.values) : '<div style="text-align:center; padding:18px; color:var(--text-soft); font-size:12px;">No query output yet.</div>';
+  } else if (tab === 'diff') {
+    if (!state.lastDiff) {
+      body.innerHTML = '<div style="text-align:center; padding:18px; color:var(--text-soft); font-size:12px;">Click <strong>Check Answer</strong> to compare your output against the expected result.</div>';
+      return;
+    }
+    const d = state.lastDiff;
+    if (d.pass) {
+      body.innerHTML = `<div class="callout callout-success" style="margin-bottom:10px;"><strong>✓ Passed!</strong> Your output matches the reference query (${d.refRes.values.length} rows × ${d.refRes.columns.length} cols).</div>${renderTableHtml(d.userRes.columns, d.userRes.values)}`;
+    } else {
+      const reasons = [];
+      if (!d.colMatch) reasons.push(`Column count mismatch: got <strong>${d.userRes.columns.length}</strong>, expected <strong>${d.refRes.columns.length}</strong>.`);
+      if (!d.rowMatch) reasons.push(`Row count mismatch: got <strong>${d.userRes.values.length}</strong>, expected <strong>${d.refRes.values.length}</strong>.`);
+      if (d.colMatch && d.rowMatch) reasons.push('Values or sort order differ from the expected output.');
+      body.innerHTML = `
+        <div class="callout callout-warn" style="margin-bottom:10px;"><strong>Not quite yet:</strong> ${reasons.join(' ')}</div>
+        <div class="grid-2">
+          <div><div style="font-size:11px; font-weight:700; margin-bottom:4px;">Your Output (${d.userRes.values.length} rows)</div>${renderTableHtml(d.userRes.columns, d.userRes.values.slice(0, 12))}</div>
+          <div><div style="font-size:11px; font-weight:700; margin-bottom:4px;">Expected Output (${d.refRes.values.length} rows)</div>${renderTableHtml(d.refRes.columns, d.refRes.values.slice(0, 12))}</div>
+        </div>`;
+    }
+  } else if (tab === 'error') {
+    if (!state.lastErr) {
+      body.innerHTML = '<div style="text-align:center; padding:18px; color:var(--text-soft); font-size:12px;">No SQL errors in your latest run.</div>';
+      return;
+    }
+    body.innerHTML = `<div class="callout callout-danger"><strong>SQLite Error:</strong> <code>${esc(state.lastErr)}</code><div style="margin-top:6px;"><strong>Friendly Help:</strong> ${translateError(state.lastErr)}</div></div>`;
+  }
+}
+
+function showHint() {
+  const ch = MODULES[state.mi].challenges[state.ci];
+  state.hintStep = Math.min(3, state.hintStep + 1);
+  document.getElementById('hintBtn').textContent = `💡 Hint (${state.hintStep}/3)`;
+  const box = document.getElementById('hintBox');
+  box.style.display = 'block';
+  box.innerHTML = `<div class="callout callout-warn"><strong>Hint ${state.hintStep}/3:</strong> <code>${esc(ch.hints[state.hintStep - 1])}</code></div>`;
+}
+
+function loadSolution() {
+  const ch = MODULES[state.mi].challenges[state.ci];
+  document.getElementById('sqlEditor').value = ch.solution;
+  drafts[ch.id] = ch.solution;
+  safeStorage.set('revops_sql_drafts_v2', drafts);
+  syncGutter('sqlEditor', 'editorGutter');
+  toast('Solution loaded. Click Run Query or Check Answer!');
+}
+
+function resetStarter() {
+  const ch = MODULES[state.mi].challenges[state.ci];
+  document.getElementById('sqlEditor').value = ch.starter;
+  delete drafts[ch.id];
+  safeStorage.set('revops_sql_drafts_v2', drafts);
+  syncGutter('sqlEditor', 'editorGutter');
+}
+
+// ============================================================================
+// 8. SCHEMA BROWSER, PLAYGROUND, CHEAT SHEET & EXPORTS
+// ============================================================================
+function renderSchemaList() {
+  document.getElementById('schemaList').innerHTML = TABLES_META.map(t => {
+    const cnt = db.exec(`SELECT COUNT(*) FROM ${t.name}`)[0].values[0][0];
+    return `<button class="schema-item ${t.name === state.activeSchema ? 'active' : ''}" onclick="renderSchemaDetail('${t.name}')">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong style="font-family:var(--font-mono); font-size:12px;">${t.name}</strong>
+        <span style="font-size:10px; color:var(--text-soft);">${cnt} rows</span>
+      </div>
+      <div style="font-size:10.5px; color:var(--text-soft); margin-top:2px;">${t.desc}</div>
+    </button>`;
+  }).join('');
+}
+
+function renderSchemaDetail(name) {
+  state.activeSchema = name;
+  renderSchemaList();
+  const t = TABLES_META.find(x => x.name === name);
+  const res = db.exec(`SELECT * FROM ${name} LIMIT 15`)[0];
+  document.getElementById('schemaDetail').innerHTML = `
+    <div class="container">
+      <div class="card"><div class="card-body">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+          <h2 style="margin:0; font-family:var(--font-mono); font-size:17px;">${t.name}</h2>
+          <span class="pill pill-info">${res.values.length} row preview</span>
+        </div>
+        <p style="margin:0 0 10px; font-size:12.5px; color:var(--text-muted);">${t.desc}</p>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          ${t.cols.map(c => `<span class="chip" onclick="copyText('${c[0]}')">${c[0]} <span style="color:var(--text-soft);">${c[1]}</span>${c[2] === 'PK' ? ' <strong style="color:var(--warn);">PK</strong>' : ''}${c[2] === 'FK' ? ' <strong style="color:var(--info);">FK</strong>' : ''}</span>`).join('')}
+        </div>
+      </div></div>
+      <div class="card"><div class="card-body">
+        <h3 style="margin:0 0 8px; font-size:13.5px;">First 15 Rows</h3>
+        ${renderTableHtml(res.columns, res.values)}
+      </div></div>
+    </div>`;
+}
+
+function loadPgStarter(idx) {
+  document.getElementById('pgEditor').value = PG_STARTERS[idx];
+  syncGutter('pgEditor', 'pgGutter');
+  runPlaygroundQuery();
+}
+
+function runPlaygroundQuery() {
+  const q = document.getElementById('pgEditor').value.trim();
+  if (!q) return;
+  try {
+    const t0 = performance.now();
+    const res = db.exec(q);
+    const ms = (performance.now() - t0).toFixed(1);
+    const out = res[0] || { columns: [], values: [] };
+    state.pgLastRes = out;
+    document.getElementById('pgMeta').textContent = `${out.values.length} rows × ${out.columns.length} cols · ${ms} ms`;
+    document.getElementById('pgResult').innerHTML = renderTableHtml(out.columns, out.values);
+    pgHistory = [q, ...pgHistory.filter(x => x !== q)].slice(0, 8);
+    safeStorage.set('revops_sql_pg_hist_v2', pgHistory);
+    renderPgHistory();
+  } catch (err) {
+    document.getElementById('pgMeta').textContent = 'Error';
+    document.getElementById('pgResult').innerHTML = `<div class="callout callout-danger"><strong>SQLite Error:</strong> <code>${esc(err.message)}</code><div style="margin-top:4px;">${translateError(err.message)}</div></div>`;
+  }
+}
+
+function renderPgHistory() {
+  const el = document.getElementById('pgHistory');
+  if (!pgHistory.length) { el.innerHTML = 'No queries run yet.'; return; }
+  el.innerHTML = pgHistory.map(q => `<button class="chip" style="justify-content:flex-start; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" onclick="document.getElementById('pgEditor').value=this.dataset.q; syncGutter('pgEditor','pgGutter');" data-q="${esc(q)}">${esc(q.split('\n')[0])}</button>`).join('');
+}
+
+function exportPlaygroundCsv() {
+  if (!state.pgLastRes || !state.pgLastRes.columns.length) { toast('Run a Playground query first.'); return; }
+  const rows = [state.pgLastRes.columns, ...state.pgLastRes.values];
+  const csv = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+  downloadFile('playground_results.csv', csv, 'text/csv');
+}
+
+function renderExecOrder(idx) {
+  state.execIdx = idx;
+  document.getElementById('execSteps').innerHTML = EXEC_STEPS.map((s, i) =>
+    `<button class="btn btn-sm ${i === idx ? 'btn-primary' : 'btn-secondary'}" onclick="renderExecOrder(${i})">${s.key}</button>`
+  ).join('');
+  document.getElementById('execDetail').innerHTML = `<strong>${EXEC_STEPS[idx].key}:</strong> ${EXEC_STEPS[idx].desc}`;
+}
+
+function renderCheatSheet() {
+  const q = (document.getElementById('cheatSearch')?.value || '').toLowerCase();
+  const rows = CHEAT_DATA.filter(r => r.some(c => c.toLowerCase().includes(q)));
+  document.getElementById('cheatTableBody').innerHTML = rows.map(r =>
+    `<tr><td style="font-weight:700; color:var(--success);">${r[0]}</td><td><code>${esc(r[1])}</code></td><td style="font-family:var(--font-sans);">${r[2]}</td></tr>`
+  ).join('');
+}
+
+function exportSqlFile() {
+  downloadFile('revops_practice_db.sql', SEED_SQL, 'text/sql');
+  toast('Downloaded revops_practice_db.sql');
+}
+
+function exportReadmeFile() {
+  const md = `# RevOps SQL Studio — Zero to Job-Ready SQL Lab\n\nA 100% static, single-file interactive SQL learning application powered by **SQLite WebAssembly (sql.js v1.12.0)**.\n\n## Features\n- **Zero Backend / Zero Build Step:** Host directly on GitHub Pages.\n- **11 Modules & 35 Auto-Graded Challenges:** From absolute basics (\`SELECT *\`) to CTEs, deduplication, window functions, and interview capstones.\n- **8-Table Synthetic RevOps Database:** \`field_reps\`, \`clinics\`, \`leads\`, \`clinic_visits\`, \`daily_rep_activity\`, \`camp_bookings\`, \`sf_pipeline\`, and \`support_tickets\`.\n- **SQL Basics Primer:** Visual Google Sheets analogy, PK/FK guide, and inline SVG ER diagram.\n- **Built-in Playground & Cheat Sheet:** CSV export, query history, execution order diagram, and friendly error translator.\n\n## Local Preview\n\`\`\`bash\npython3 -m http.server 8000\n\`\`\`\nOpen \`http://localhost:8000\` in your browser.\n`;
+  downloadFile('README.md', md, 'text/markdown');
+  toast('Downloaded README.md');
+}
+
+function downloadFile(filename, content, type) {
+  const blob = new Blob([content], { type });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+}
+
+function renderTableHtml(cols, vals) {
+  if (!cols || !cols.length) return '<div style="font-size:12px; color:var(--text-soft);">0 rows returned.</div>';
+  return `<div class="data-table-wrap"><table class="data-table"><thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${
+    vals.map(r => `<tr>${r.map(v => v === null ? `<td class="null-val">NULL</td>` : `<td>${esc(String(v))}</td>`).join('')}</tr>`).join('')
+  }</tbody></table></div>`;
+}
+
+// ============================================================================
+// 9. UTILITIES & EVENTS
+// ============================================================================
+function syncGutter(edId, gutId) {
+  const ed = document.getElementById(edId);
+  const count = ed.value.split('\n').length;
+  document.getElementById(gutId).innerHTML = Array.from({ length: count }, (_, i) => i + 1).join('<br>');
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function copyText(txt) {
+  const ta = document.createElement('textarea');
+  ta.value = txt;
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand('copy');
+  ta.remove();
+  toast('Copied to clipboard!');
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window._t);
+  window._t = setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+function confirmReset() {
+  solved = {};
+  drafts = {};
+  pgHistory = [];
+  safeStorage.set('revops_sql_solved_v2', solved);
+  safeStorage.set('revops_sql_drafts_v2', drafts);
+  safeStorage.set('revops_sql_pg_hist_v2', pgHistory);
+  closeModal('resetModal');
+  updateProgress();
+  loadChallenge(0, 0);
+  renderPgHistory();
+  toast('Progress reset.');
+}
+
+function toggleTheme() {
+  const dark = document.documentElement.classList.toggle('dark');
+  safeStorage.set('revops_sql_theme_v2', dark ? 'dark' : 'light');
+  document.getElementById('themeBtn').textContent = dark ? '☀️' : '🌙';
+}
+
+function bindEditor(id, gutId, onRun, onSave) {
+  const ed = document.getElementById(id);
+  ed.addEventListener('input', () => { syncGutter(id, gutId); if (onSave) onSave(ed.value); });
+  ed.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); onRun(); }
+    else if (e.key === 'Tab') {
+      e.preventDefault();
+      const s = ed.selectionStart, end = ed.selectionEnd;
+      ed.value = ed.value.slice(0, s) + '  ' + ed.value.slice(end);
+      ed.selectionStart = ed.selectionEnd = s + 2;
+      syncGutter(id, gutId);
+    }
+  });
+  if (id === 'sqlEditor') {
+    const pos = () => {
+      const lines = ed.value.slice(0, ed.selectionStart).split('\n');
+      document.getElementById('editorCursor').textContent = `Ln ${lines.length}, Col ${lines[lines.length-1].length + 1}`;
+    };
+    ed.addEventListener('click', pos);
+    ed.addEventListener('keyup', pos);
+  }
+}
+
+window.onload = function() {
+  if (safeStorage.get('revops_sql_theme_v2', 'light') === 'dark') {
+    document.documentElement.classList.add('dark');
+    document.getElementById('themeBtn').textContent = '☀️';
+  }
+  bindEditor('sqlEditor', 'editorGutter', runChallengeQuery, val => {
+    const ch = MODULES[state.mi]?.challenges[state.ci];
+    if (ch) { drafts[ch.id] = val; safeStorage.set('revops_sql_drafts_v2', drafts); }
+  });
+  bindEditor('pgEditor', 'pgGutter', runPlaygroundQuery);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { closeModal('githubModal'); closeModal('resetModal'); }
+  });
+  initApp();
+};
+</script>
+</body>
+</html>
